@@ -122,6 +122,10 @@ contribution. Code, docs, tests, and review all count.
 - [@ShahadatTest](https://github.com/ShahadatTest): CLI gift-source registry support
   and regression tests for `features --source` (#338; AI-assisted).
 - [@Sudhakar7J](https://github.com/Sudhakar7J): extended `philanthropy check` and `philanthropy train --task leadership` to every `read_gifts` source, reading each through the same row filter `features` uses (closes #341).
+- [@manosfnt](https://github.com/manosfnt): added
+  `philanthropy.inspection.compare_to_training`, a column-by-column drift
+  report of new data against the training data
+  ([#387](https://github.com/PhilanthroPy-Project/PhilanthroPy/pull/387)).
 
 ## Getting listed
 

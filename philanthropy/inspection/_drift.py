@@ -1,17 +1,17 @@
 """
-philanthropy.inspection._drift.py
-=================================
-Column-by-column comparison of two datasets, 
+philanthropy.inspection._drift
+==============================
+Column-by-column comparison of two datasets,
 the new one and the training one,
 to detect drift in the new dataset.
 """
 
-from __future__ import annotations 
+from __future__ import annotations
 
-from typing import Any, Dict, List 
+from typing import Any, Dict, List
 
-import numpy as np 
-import pandas as pd 
+import numpy as np
+import pandas as pd
 
 _REPORT_COLUMNS = ["feature",
                     "present",
@@ -52,9 +52,15 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
           A value that cannot be read as a number counts as out of range;
           a missing value does not. ``NaN`` for non-numeric columns, when
           the training column is all missing, and when ``X_new`` is empty.
-        - ``new_categories``: non-numeric columns only (including boolean).
-          Values in ``X_new`` never seen in ``X_train``, missing values
-          excluded; ``None`` for numeric columns.
+        - ``new_categories``: non-numeric columns only (including boolean,
+          excluding dates). Values in ``X_new`` never seen in ``X_train``,
+          missing values excluded; ``None`` for numeric and date columns.
+
+    Raises
+    ------
+    ValueError
+        If both inputs are DataFrames and either has duplicate column
+        names. This is the only case in which the function raises.
 
     Notes
     -----
@@ -67,6 +73,11 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
     About 2% of an unchanged sample falls outside the 1st to 99th
     percentile by construction, so an ``out_of_range_rate`` near 0.02 is
     normal; a much larger value means the column has shifted.
+
+    Date and time columns (``datetime64``, with or without a time zone)
+    are skipped: only their missing rates are reported. A new export
+    usually carries later dates, so comparing them as categories or as a
+    range would flag almost every row.
 
     Examples
     --------
@@ -87,6 +98,14 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
     train = _as_frame(X_train, keep_names=both_named)
     new = _as_frame(X_new, keep_names=both_named)
 
+    for label, frame in (("X_train", train), ("X_new", new)):
+        duplicated = frame.columns[frame.columns.duplicated()].unique().tolist()
+        if duplicated:
+            raise ValueError(
+                f"{label} has duplicate column names: {duplicated}. "
+                "Rename them so each column can be matched by name."
+            )
+
     names = list(train.columns)
     names = names + [c for c in new.columns if c not in train.columns]
 
@@ -104,7 +123,7 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
             present = "new only"
 
         row: Dict[str, Any] = {
-            "feature": name, 
+            "feature": name,
             "present": present,
             "missing_rate_train": train[name].isna().mean() if in_train else np.nan,
             "missing_rate_new": new[name].isna().mean() if in_new else np.nan,
@@ -113,7 +132,9 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
         }
 
         if in_train and in_new:
-            if _is_numeric(train[name]):
+            if _is_datetime(train[name]) or _is_datetime(new[name]):
+                pass  # dates are skipped, see Notes
+            elif _is_numeric(train[name]):
                 row["out_of_range_rate"] = _out_of_range_rate(train[name], new[name])
             else:
                 row["new_categories"] = _new_categories(train[name], new[name])
@@ -124,8 +145,13 @@ def compare_to_training(X_train: Any, X_new: Any) -> pd.DataFrame:
 
 
 def _is_numeric(col: pd.Series) -> bool:
-    """Check if a column is numeric and also not boolean.Booleans are compared as categories"""
+    """Return True for numeric, non-boolean columns. Booleans are compared as categories."""
     return pd.api.types.is_numeric_dtype(col) and not pd.api.types.is_bool_dtype(col)
+
+
+def _is_datetime(col: pd.Series) -> bool:
+    """Return True for date columns, with or without a time zone."""
+    return pd.api.types.is_datetime64_any_dtype(col)
 
 
 def _new_categories(old: pd.Series, new: pd.Series) -> List[Any]:
@@ -134,7 +160,7 @@ def _new_categories(old: pd.Series, new: pd.Series) -> List[Any]:
     return [v for v in new.dropna().unique().tolist() if v not in seen]
 
 
-def _out_of_range_rate(old: pd.Series,new: pd.Series) -> float:
+def _out_of_range_rate(old: pd.Series, new: pd.Series) -> float:
     """Return the fraction of values in ``new`` that are outside the range of ``old``."""
 
     old_range = old.quantile([0.01, 0.99])
@@ -149,20 +175,17 @@ def _out_of_range_rate(old: pd.Series,new: pd.Series) -> float:
     outside = (values < old_low) | (values > old_high) | uncomparable
     return float(outside.mean())
 
-    
+
 def _as_frame(X: Any, keep_names: bool) -> pd.DataFrame:
     """Return ``X`` as a DataFrame, with positional labels unless kept."""
     if hasattr(X, "columns"):
-        if keep_names:
-            frame = pd.DataFrame(X)
-            return frame
-        else:
-            frame = pd.DataFrame(X)
+        frame = pd.DataFrame(X)
+        if not keep_names:
             frame = frame.set_axis(range(frame.shape[1]), axis=1)
-            return frame
+        return frame
     else:
         arr = np.asarray(X)
         # Making sure that a 1D array is treated as a single column
         if arr.ndim == 1:
-            arr = arr.reshape(-1, 1) 
+            arr = arr.reshape(-1, 1)
         return pd.DataFrame(arr).infer_objects()

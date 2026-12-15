@@ -15,8 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `philanthropy.inspection.compare_to_training()` reports, column by
   column, how a new export differs from the training data before it is
   re-scored: missing rates on both sides, the share of new rows outside the
-  training 1st-99th percentile, and categories the model never saw. It only
-  reports and never raises (closes #344).
+  training 1st-99th percentile, and categories the model never saw. Date
+  columns are skipped. It only reports; the one error it raises is for
+  duplicate column names (closes #344).
 
 ### Documentation
 - New how-to, "Run the check on your own donor score": the five-step

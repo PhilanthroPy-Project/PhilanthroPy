@@ -414,4 +414,3 @@ def test_drift_duplicate_column_names_raise():
     # Against an array the columns are matched by position, not by name.
     by_position = compare_to_training(dup, X.to_numpy())
     assert (by_position["present"] == "both").all()
-    

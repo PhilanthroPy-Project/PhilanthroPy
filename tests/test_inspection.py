@@ -237,3 +237,180 @@ def test_explain_aligns_a_dataframe_baseline_by_column_name():
     pd.testing.assert_frame_equal(same, swapped)
     with pytest.raises(ValueError, match="missing column"):
         explain_donor_scores(model, row, "predict", baseline=X[["a"]].assign(c=1.0))
+
+
+# ---------------------------------------------------------------------------
+# compare_to_training: column-by-column drift report of new data
+# ---------------------------------------------------------------------------
+
+from philanthropy.inspection import compare_to_training  # noqa: E402
+
+
+def _donor_frame(n=2000, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame({
+        "age": rng.normal(50, 10, n),
+        "gift": rng.normal(100, 20, n),
+        "region": rng.choice(["North", "South"], n),
+    })
+
+
+def test_drift_report_has_the_documented_columns():
+    X = _donor_frame()
+    report = compare_to_training(X, X)
+    assert list(report.columns) == [
+        "feature", "present", "missing_rate_train", "missing_rate_new",
+        "out_of_range_rate", "new_categories",
+    ]
+    assert list(report["feature"]) == ["age", "gift", "region"]
+    assert report.loc[[0, 1], "new_categories"].isna().all()
+    assert np.isnan(report.loc[2, "out_of_range_rate"])
+
+
+def test_drift_does_not_modify_the_inputs():
+    X = _donor_frame()
+    train, new = X.copy(), X.copy()
+    compare_to_training(train, new)
+    compare_to_training(train, new.to_numpy())
+    pd.testing.assert_frame_equal(train, X)
+    pd.testing.assert_frame_equal(new, X)
+
+
+def test_drift_unchanged_sample_shows_no_shift():
+    # The 1st-99th percentile leaves exactly 2% of the same rows outside.
+    X = _donor_frame()
+    same = compare_to_training(X, X)
+    assert same.loc[0, "out_of_range_rate"] == pytest.approx(0.02, abs=0.001)
+    report = compare_to_training(X, _donor_frame(seed=1))
+    assert (report["present"] == "both").all()
+    assert (report["missing_rate_new"] == 0.0).all()
+    assert (report.loc[[0, 1], "out_of_range_rate"] <= 0.04).all()
+    assert report.loc[2, "new_categories"] == []
+
+
+@pytest.mark.parametrize("shift", [60, -60])
+def test_drift_mean_shift_is_flagged(shift):
+    # gift has a standard deviation of 20, so 60 is three of them.
+    X = _donor_frame()
+    report = compare_to_training(X, X.assign(gift=X["gift"] + shift))
+    assert report.loc[1, "out_of_range_rate"] > 0.5
+    assert report.loc[0, "out_of_range_rate"] <= 0.04
+
+
+def test_drift_missing_values_are_not_counted_as_out_of_range():
+    X = _donor_frame()
+    new = X.copy()
+    new.loc[:199, "gift"] = np.nan
+    report = compare_to_training(X, new)
+    assert report.loc[1, "missing_rate_new"] == pytest.approx(0.1)
+    assert report.loc[1, "out_of_range_rate"] <= 0.04
+
+
+def test_drift_column_that_turns_all_nan_is_flagged():
+    X = _donor_frame()
+    report = compare_to_training(X, X.assign(age=np.nan))
+    assert report.loc[0, "missing_rate_train"] == 0.0
+    assert report.loc[0, "missing_rate_new"] == 1.0
+    # An all-NaN training column leaves no range to compare against.
+    reverse = compare_to_training(X.assign(age=np.nan), X)
+    assert np.isnan(reverse.loc[0, "out_of_range_rate"])
+
+
+def test_drift_empty_new_data_gives_nan_rates():
+    X = _donor_frame()
+    report = compare_to_training(X, X.iloc[:0])
+    assert report["missing_rate_new"].isna().all()
+    assert report["out_of_range_rate"].isna().all()
+    assert report.loc[2, "new_categories"] == []
+
+
+def test_drift_unseen_category_is_flagged():
+    X = _donor_frame()
+    new = X.copy()
+    new.loc[:9, "region"] = "West"
+    new.loc[10:19, "region"] = "East"
+    new.loc[20:29, "region"] = None
+    report = compare_to_training(X, new)
+    assert report.loc[2, "new_categories"] == ["West", "East"]
+    assert report.loc[2, "missing_rate_new"] == pytest.approx(0.005)
+
+
+def test_drift_boolean_columns_are_compared_as_categories():
+    train = pd.DataFrame({"is_member": [True] * 50})
+    new = pd.DataFrame({"is_member": [True] * 40 + [False] * 10})
+    report = compare_to_training(train, new)
+    assert report.loc[0, "new_categories"] == [False]
+    assert np.isnan(report.loc[0, "out_of_range_rate"])
+
+
+def test_drift_text_in_a_numeric_column_counts_as_out_of_range():
+    # 100 of 2000 rows (5%) are text, on top of the ~2% baseline.
+    X = _donor_frame()
+    new = X.astype({"gift": object})
+    new.loc[:99, "gift"] = "n/a"
+    report = compare_to_training(X, new)
+    assert report.loc[1, "out_of_range_rate"] >= 0.05
+
+
+def test_drift_date_columns_are_skipped():
+    # Also with a time zone, and when only one side was read as dates.
+    train = pd.DataFrame({"last_gift": pd.date_range("2020-01-01", periods=50)})
+    new = pd.DataFrame({"last_gift": pd.date_range("2024-01-01", periods=50)})
+    with_tz = new.assign(last_gift=new["last_gift"].dt.tz_localize("UTC"))
+    as_text = new.astype({"last_gift": str})
+    pairs = [(train, new), (with_tz, with_tz), (train, as_text), (as_text, train)]
+    for old, recent in pairs:
+        report = compare_to_training(old, recent)
+        assert np.isnan(report.loc[0, "out_of_range_rate"])
+        assert report.loc[0, "new_categories"] is None
+        assert report.loc[0, "missing_rate_new"] == 0.0
+
+
+def test_drift_columns_are_matched_by_name_not_order():
+    X = _donor_frame()
+    report = compare_to_training(X, X[["region", "gift", "age"]])
+    assert list(report["feature"]) == ["age", "gift", "region"]
+    assert (report["present"] == "both").all()
+    assert (report.loc[[0, 1], "out_of_range_rate"] <= 0.04).all()
+    assert report.loc[2, "new_categories"] == []
+
+
+def test_drift_unnamed_arrays_are_matched_by_position():
+    X = _donor_frame()
+    report = compare_to_training(X, X.to_numpy())
+    assert list(report["feature"]) == [0, 1, 2]
+    assert (report["present"] == "both").all()
+    assert report.loc[2, "new_categories"] == []
+    narrower = compare_to_training(X.to_numpy(), X.to_numpy()[:, :2])
+    assert list(narrower["present"]) == ["both", "both", "train only"]
+    wider = compare_to_training(X.to_numpy()[:, :2], X.to_numpy())
+    assert list(wider["present"]) == ["both", "both", "new only"]
+    one_column = compare_to_training(np.arange(10.0), np.arange(10.0))
+    assert list(one_column["feature"]) == [0]
+
+
+def test_drift_mismatched_columns_get_their_own_rows():
+    X = _donor_frame()
+    new = X.drop(columns="age").assign(source="event", channel="web")
+    report = compare_to_training(X, new)
+    assert list(report["feature"]) == [
+        "age", "gift", "region", "source", "channel"
+    ]
+    assert list(report["present"]) == [
+        "train only", "both", "both", "new only", "new only"
+    ]
+    assert np.isnan(report.loc[0, "missing_rate_new"])
+    assert np.isnan(report.loc[3, "missing_rate_train"])
+    assert np.isnan(report.loc[0, "out_of_range_rate"])
+
+
+def test_drift_duplicate_column_names_raise():
+    X = _donor_frame()
+    dup = X.set_axis(["age", "age", "region"], axis=1)
+    with pytest.raises(ValueError, match="duplicate"):
+        compare_to_training(dup, X)
+    with pytest.raises(ValueError, match="duplicate"):
+        compare_to_training(X, dup)
+    # Against an array the columns are matched by position, not by name.
+    by_position = compare_to_training(dup, X.to_numpy())
+    assert (by_position["present"] == "both").all()

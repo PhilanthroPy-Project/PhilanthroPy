@@ -35,6 +35,18 @@ scores = bundle["model"].predict_affinity_score(X_score)
 assert scores.shape == (5,)
 ```
 
+## Check a new export before you score it
+
+A reloaded model assumes new data looks like the data it was trained on. Before you score a fresh CRM export, compare it with the training features using `philanthropy.inspection.compare_to_training`. It returns one row per column with the missing rate on each side, the share of new rows outside the training 1st to 99th percentile, and any category the model never saw. It only reports and changes nothing. Up to about 2% of an unchanged export falls outside that range by construction, so values up to about 0.02 are normal; a much larger share, a missing rate that jumped, or a non-empty `new_categories` means the export has changed since training, so fix the export or retrain before you trust the scores.
+
+```python
+from philanthropy.inspection import compare_to_training
+
+new_export = generate_synthetic_donor_data(n_samples=500, random_state=7)
+report = compare_to_training(df[bundle["features"]], new_export[bundle["features"]])
+print(report[["feature", "missing_rate_new", "out_of_range_rate"]])
+```
+
 ## Persist a full pipeline, not just the estimator
 
 A bundle can hold any fitted scikit-learn object, and it should hold the **entire** `Pipeline`. The pipeline captures your preprocessing alongside the model, so the transforms applied at scoring time match those applied at training time. Mismatched transforms are the single most common source of train/serve skew.

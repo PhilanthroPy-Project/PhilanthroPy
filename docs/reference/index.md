@@ -89,6 +89,7 @@ Everything reachable from `philanthropy.__all__` is listed below. A symbol not l
 |---|---|---|
 | `FinancialForecastModel` | `models` | The hybrid LSTM-ARIMA surrogate is an approximation of a method the dependency policy rules out; its accuracy characteristics are not established. |
 | `UpliftTLearner` | `experimental` | `fit(X, y, treatment)` breaks the sklearn signature and the estimator is not `check_estimator` compliant. |
+| `compare_to_training` | `inspection` | New; the report columns may still change after review, and a `shifted` flag with a threshold may be added. |
 
 ## Score scales
 

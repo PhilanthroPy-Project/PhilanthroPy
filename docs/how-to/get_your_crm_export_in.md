@@ -1,7 +1,7 @@
 # Get your CRM export in
 
 One call, `read_gifts(path_or_rows, source=...)`, turns a gift export from
-any of the five CRMs below into the donor-level feature table every model
+any of the eleven tabs below into the donor-level feature table every model
 in this library expects. Pick your CRM's tab for the exact column mapping
 and a runnable example; export steps vary by CRM configuration and version,
 so treat them as a starting point, not exact click-by-click instructions.

@@ -238,6 +238,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   silently fit a different model.
 
 ### Documentation
+
+- The "Get your CRM export in" guide and the README now cover all ten CRM gift presets, adding tabs for Salesforce Nonprofit Cloud, Blackbaud CRM, Ellucian Advance, Little Green Light, and Neon CRM (closes #339).
 - `read_gifts`' docstring points at `GIFT_SOURCES` instead of naming some of
   the sources, and the `GIFT_SOURCES` and registry comments no longer refer
   to CLI code (closes #360).

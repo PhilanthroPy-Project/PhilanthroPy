@@ -1,7 +1,7 @@
 # Get your CRM export in
 
 One call, `read_gifts(path_or_rows, source=...)`, turns a gift export from
-any of the eleven tabs below into the donor-level feature table every model
+any of the ten tabs below into the donor-level feature table every model
 in this library expects. Pick your CRM's tab for the exact column mapping
 and a runnable example; export steps vary by CRM configuration and version,
 so treat them as a starting point, not exact click-by-click instructions.
@@ -156,6 +156,74 @@ so treat them as a starting point, not exact click-by-click instructions.
     A real export is a CSV file with these same column headers; pass its
     path instead of a list of rows: `read_gifts("gifts.csv",
     source="civicrm")`.
+
+=== "Salesforce Nonprofit Cloud"
+
+    Export **GiftTransaction** rows with the donor key, transaction date, amount, and status columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `DonorId` (or `AccountId`, `ContactId`) | `contact_id` | required |
+    | `TransactionDate` | `receive_date` | required |
+    | `CurrentAmount` | `total_amount` | required |
+    | `Status` / `GiftType` | filtered | only completed gifts count as money received by default; pledges are excluded |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gift_transactions.csv", source="nonprofit_cloud")
+    ```
+
+=== "Blackbaud CRM"
+
+    Export revenue rows with the constituent ID, date, amount, and transaction type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Constituent ID` | `contact_id` | required |
+    | `Date` | `receive_date` | required |
+    | `Amount` | `total_amount` | required |
+    | `Transaction type` | filtered | payments count by default; pledges and planned gifts are excluded |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("revenue.csv", source="blackbaud_crm")
+    ```
+
+=== "Ellucian Advance"
+
+    Export gift rows with the ID number, gift date, gift amount, and gift type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `ID_NUMBER` | `contact_id` | required |
+    | `GIFT_DATE` | `receive_date` | required |
+    | `GIFT_AMOUNT` | `total_amount` | required |
+    | `GIFT_TYPE` | filtered | outright gifts and payments count by default; pledges are excluded |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gifts.csv", source="ellucian_advance")
+    ```
+
+=== "Little Green Light"
+
+    Export gift rows with the constituent ID, gift date, amount, and gift type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Constituent ID` | `contact_id` | required |
+    | `Gift date` | `receive_date` | required |
+    | `Amount` | `total_amount` | required |
+    | `Gift type` | filtered | gifts count by default; pledges are excluded |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gifts.csv", source="little_green_light")
+    ```
 
 ## One row per gift instead of per donor
 

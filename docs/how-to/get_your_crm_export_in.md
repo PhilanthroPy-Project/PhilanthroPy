@@ -225,6 +225,23 @@ so treat them as a starting point, not exact click-by-click instructions.
     features = read_gifts("gifts.csv", source="little_green_light")
     ```
 
+=== "Neon CRM"
+
+    Export donation rows with the account ID, donation date, donation amount, and donation type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Account ID` | `contact_id` | required |
+    | `Donation Date` | `receive_date` | required |
+    | `Donation Amount` | `total_amount` | required |
+    | `Donation Type` | filtered | received donations count by default; pledges are excluded |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("donations.csv", source="neon")
+    ```
+
 ## One row per gift instead of per donor
 
 `read_gift_rows` reads the same export with the same filters as `read_gifts`

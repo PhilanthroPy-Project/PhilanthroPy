@@ -234,7 +234,9 @@ The script had a prediction written into it before it ran, that real leakage wou
 
 **Salesforce NPSP.** `read_npsp_opportunities()` → `npsp_opportunities_to_features()`, counting only closed/won Opportunity stages by default (`DEFAULT_INCLUDED_STAGES`: `Closed Won`, `Awarded`, `Posted`). A `Pledged` instalment, an open pipeline stage, and `Closed Lost` are not gifts.
 
-All three gift bridges are also reachable through one function, `philanthropy.ingest.read_gifts(path_or_df, source="civicrm" | "raisers_edge" | "npsp")`, for code that needs to support more than one CRM without an `if/elif` per source.
+All ten CRM gift presets (Raiser's Edge, Salesforce NPSP, Salesforce Nonprofit Cloud, Blackbaud CRM, Bloomerang, DonorPerfect, Neon CRM, CiviCRM, Ellucian Advance, and Little Green Light) plus the generic UniSchema reader are also reachable through one function, `philanthropy.ingest.read_gifts(path_or_df, source="civicrm" | "raisers_edge" | "npsp" | "nonprofit_cloud" | "blackbaud_crm" | "bloomerang" | "donorperfect" | "neon" | "ellucian_advance" | "little_green_light")`, for code that needs to support more than one CRM without an `if/elif` per source.
+
+**Salesforce Nonprofit Cloud, Blackbaud CRM, Bloomerang, DonorPerfect, Neon CRM, Ellucian Advance, and Little Green Light.** Each has a `read_gifts(..., source=...)` preset (`nonprofit_cloud`, `blackbaud_crm`, `bloomerang`, `donorperfect`, `neon`, `ellucian_advance`, `little_green_light`) that maps its export columns and excludes pledges by default. See the [CRM export guide](docs/how-to/get_your_crm_export_in.md) for the columns to export from each.
 
 **UniSchema.** PhilanthroPy is also the modeling half of an ecosystem. [UniSchema](https://github.com/PhilanthroPy-Project/UniSchema) normalizes fragmented advancement webhooks (GiveCampus, Slate, NPSP, Cvent, …) into a single `ConstituentEvent` stream. Webhooks → UniSchema egress → `read_constituent_events()` → `constituent_events_to_features()` → `predict_affinity_score()`. Worked, runnable version with the full diagram: **[Ingest UniSchema events](docs/how-to/ingest_unischema_events.md)**.
 

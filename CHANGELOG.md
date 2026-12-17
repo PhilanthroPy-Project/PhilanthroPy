@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   duplicate column names (closes #344).
 
 ### Documentation
+- The "Get your CRM export in" guide and the README now cover all ten CRM gift presets, adding tabs for Salesforce Nonprofit Cloud, Blackbaud CRM, Ellucian Advance, Little Green Light, and Neon CRM (closes #339).
 - New how-to, "Run the check on your own donor score": the five-step
   as-of check for any existing score, in-house or vendor, with a Python
   version of the gift roll-up and the top-10% ratio, and how it differs
@@ -239,7 +240,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Documentation
 
-- The "Get your CRM export in" guide and the README now cover all ten CRM gift presets, adding tabs for Salesforce Nonprofit Cloud, Blackbaud CRM, Ellucian Advance, Little Green Light, and Neon CRM (closes #339).
+
 - `read_gifts`' docstring points at `GIFT_SOURCES` instead of naming some of
   the sources, and the `GIFT_SOURCES` and registry comments no longer refer
   to CLI code (closes #360).

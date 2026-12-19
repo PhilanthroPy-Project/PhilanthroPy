@@ -15,7 +15,7 @@ authors:
 affiliations:
   - name: Independent Researcher
     index: 1
-date: 21 August 2026
+date: 19 December 2026
 bibliography: paper.bib
 ---
 
@@ -140,7 +140,8 @@ additionally requires setting `as_of` on the transformers that take auxiliary
 tables, and choosing donor-level rather than row-level holdout when the label is
 static per donor.
 
-**scikit-learn, pandas, numpy, matplotlib, and seaborn only.** No deep-learning
+**scikit-learn, pandas, numpy, and joblib only**, with matplotlib and seaborn
+as an optional plotting extra. No deep-learning
 framework is a dependency, and the cost is stated rather than hidden:
 `FinancialForecastModel` is a linear trend plus an `MLPRegressor` residual
 correction, a decomposition in the spirit of hybrid linear-plus-nonlinear
@@ -165,8 +166,16 @@ calibration set to contain only nulls, which is the construction in
 
 # Research impact statement
 
-PhilanthroPy is not yet in documented use at a third-party institution, and
-this paper does not claim otherwise. What exists today is the software, a
+PhilanthroPy has one documented third-party deployment. The public Giving
+History Analysis tool of the aysra fundraising platform states that it is
+built on PhilanthroPy and labels the donor lists it produces with the release
+that made them (0.10.0) [@aysragivinghistory]. This is one production user, not
+an independent evaluation. The leakage result has reached practitioners
+through an article in *Apra Connections*, the publication of the
+prospect-development professional association, which describes the check for
+practitioners and links the preprint from its author note [@apraconnections2026]. That article is the author's own writing, as is a
+related one on the aysra site [@aysraarticle], so both count as dissemination,
+not as evidence. Beyond that use, what exists is the software, a
 reproducible leakage experiment whose result is reported above and now
 replicated on real donor data (KDD Cup 1998 [@kddcup1998]) rather than only on
 a synthetic generator, with its script output and environment archived
@@ -174,7 +183,7 @@ separately on Zenodo with its own DOI [@kddcup1998replicationzenodo], a
 preprint reporting both experiments together, archived on Zenodo with its own
 DOI [@leakagepreprint2026], a benchmark page that states its own synthetic-data
 limitations and the Bayes-optimal ceiling of its generator, an archived release
-on Zenodo, and thirty-five merged pull requests from eleven contributors
+on Zenodo, and fifty-six merged pull requests from twenty contributors
 external to the project.
 The author's prior conference paper on predictive donor analytics
 [@lalakiya2025] is related work by the same author on
@@ -196,8 +205,9 @@ violated them was rejected rather than merged. The author made every core design
 decision, and reviewed, edited, and validated all AI-assisted output, including
 every claim and citation in this paper.
 
-Within those constraints, generative AI assistance (Anthropic Claude, used
-through Claude Code in an agentic workflow rather than line completion alone)
+Within those constraints, generative AI assistance (Anthropic Claude
+models used through Claude Code in an agentic workflow, among them Claude
+Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5 and Opus 5.5)
 was used during development across implementation, tests, documentation, and the
 drafting of this paper. No numeric split between authored and AI-assisted output
 is offered, because the author has not measured one and declines to estimate it;
@@ -210,6 +220,8 @@ packaging-metadata check, and the conformance battery.
 
 I thank the PhilanthroPy contributors credited in `CONTRIBUTORS.md`. This work
 received no specific grant funding, and the author declares no competing
-interests.
+interests. The aysra platform runs PhilanthroPy in its Giving History Analysis
+tool free of charge and hosts one of the author's articles; the author has no
+financial relationship with aysra and was not paid for either.
 
 # References

@@ -61,6 +61,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +102,7 @@ jobs:
       # pyproject.toml, so there is no separate bare suite run on this leg.
       - name: Coverage gate
         if: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' }}
-        run: pytest tests/ --cov=philanthropy --cov-report=term-missing
+        run: pytest tests/ --cov=philanthropy --cov-report=term-missing --durations=15
       # Measured 94% branch on this subtree; pinned one point under. The
       # visualisation package is exempt by omission: a chart's correctness is
       # not a line-coverage question. The include list and the floor live in the

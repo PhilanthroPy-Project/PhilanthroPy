@@ -98,6 +98,7 @@ include = ["philanthropy", "philanthropy.*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
+faulthandler_timeout = 300
 
 [tool.mypy]
 files = ["philanthropy"]

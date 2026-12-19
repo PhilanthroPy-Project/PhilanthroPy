@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Documentation
+- `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
+  version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.
+
 ### Changed
 - **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
   from each gift's nearest discharge on or before the gift date, not from the

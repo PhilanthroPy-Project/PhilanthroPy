@@ -4,6 +4,8 @@ site_url: https://PhilanthroPy-Project.github.io/PhilanthroPy/
 repo_url: https://github.com/PhilanthroPy-Project/PhilanthroPy
 repo_name: PhilanthroPy-Project/PhilanthroPy
 edit_uri: edit/main/docs/
+hooks:
+  - scripts/mkdocs_hooks.py
 # Included into results/index.md by pymdownx.snippets; not a page of its own.
 exclude_docs: |
   results/_verdicts/
@@ -120,6 +122,7 @@ nav:
     - results/planned_giving.md
     - results/who_to_mail.md
   - Start Here: start_here.md
+  - Try it in your browser: try/index.md
   - Tutorials:
     - tutorials/index.md
     - tutorials/building_your_first_model.md
@@ -131,6 +134,7 @@ nav:
     - how-to/get_your_crm_export_in.md
     - how-to/fit_models_to_your_crm_columns.md
     - how-to/use_the_cli.md
+    - how-to/use_from_r.md
     - how-to/run_the_check_on_your_donor_score.md
     - how-to/ingest_unischema_events.md
     - how-to/ingest_civicrm_contributions.md
@@ -141,6 +145,7 @@ nav:
     - how-to/score_matching_gift_eligibility.md
     - how-to/measure_campaign_efficiency.md
     - how-to/audit_score_fairness.md
+    - how-to/write_a_model_audit.md
     - how-to/explain_a_donor_score.md
     - how-to/estimate_appeal_uplift.md
     - how-to/save_and_load_models.md

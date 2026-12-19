@@ -5,7 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
 ### Added
+- New how-to page, "Use PhilanthroPy from R": reads a gift export, checks the
+  model against the rule, fits, scores and explains from `reticulate`, and
+  shows the CLI route with `system2`. Every snippet was run, and the page
+  covers the `L` suffix, factor-column and row-name traps (closes #398).
+- A "Try it in your browser" docs page (`docs/try/`) that runs the `check` verdict on a gift export entirely in the visitor's browser with Pyodide. The file is read with the File API and never uploaded. The page calls a private helper, `philanthropy._try.run_check_from_csv_text`, which prints the same lines as `philanthropy check` (the CLI's formatter is now shared as `_check_lines`). The page installs the wheel matching the docs build, so it works once a release containing the helper is on PyPI (closes #391).
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also
   reachable as `read_gifts(..., source="neon")` and `read_gift_rows`. It
@@ -20,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   duplicate column names (closes #344).
 
 ### Documentation
+- New how-to, "Write a model audit": runs the beats-the-rule, fairness and
+  drift checks on `make_donor_panel(random_state=0)` and gives a fill-in
+  one-page audit template for boards and compliance reviewers. Linked from
+  the how-to index and the fairness and score-check how-tos.
 - `paper.md`: Research impact statement now reports the first third-party
   deployment and the practitioner article that links the preprint; the
   contributor count (56 merged pull requests from 20 contributors) and the

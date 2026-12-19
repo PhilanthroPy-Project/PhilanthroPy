@@ -80,7 +80,7 @@ philanthropy check --task lapse --source civicrm --data gifts.csv
 
 ![The two commands above running on a synthetic CiviCRM export: features writes one row per donor, and check reports that the model is about the same as the months-since-last-gift rule, so use the rule](https://raw.githubusercontent.com/PhilanthroPy-Project/PhilanthroPy/main/docs/assets/cli_demo.gif)
 
-*Synthetic data from `make_donor_panel`; recorded with [`scripts/record_demo_gif.py`](scripts/record_demo_gif.py).* More commands, including training and scoring: [No Python? Use the CLI](#no-python-use-the-cli) and the [CLI guide](docs/how-to/use_the_cli.md).
+*Synthetic data from `make_donor_panel`; recorded with [`scripts/record_demo_gif.py`](scripts/record_demo_gif.py).* No install at all: [run `check` in your browser](https://PhilanthroPy-Project.github.io/PhilanthroPy/try/); your file never leaves your computer. More commands, including training and scoring: [No Python? Use the CLI](#no-python-use-the-cli) and the [CLI guide](docs/how-to/use_the_cli.md).
 
 ---
 
@@ -169,6 +169,10 @@ scores <- model$predict_affinity_score(X)   # 0-100 affinity scores
 > and scikit-learn rejects floats wherever an integer is expected
 > (`n_samples`, `random_state`, ...). Write `1000L`, not `1000`, or the call
 > dies inside sklearn's parameter validation with a confusing type error.
+
+For the full path from R (read a CRM export, check the model against the rule,
+score, explain, and get `data.frame`s back), see
+[Use PhilanthroPy from R](https://philanthropy-project.github.io/PhilanthroPy/how-to/use_from_r/).
 
 ### No Python? Use the CLI
 

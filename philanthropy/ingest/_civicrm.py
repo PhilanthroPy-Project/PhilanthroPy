@@ -96,6 +96,7 @@ def civicrm_contributions_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     statuses: Optional[Sequence[str]] = ("Completed",),
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a CiviCRM contribution log into donor-level features.
 
@@ -119,6 +120,12 @@ def civicrm_contributions_to_features(
         ``contribution_status``. ``None`` disables the filter and counts every
         row, including ``Failed`` and ``Refunded`` ones. Test-mode rows are
         dropped either way.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. With the default, a date whose first
+        field is above 12 raises a warning that the file looks day-first; with
+        ``dayfirst=True`` the warning flips to a second field above 12.
 
     Returns
     -------
@@ -179,7 +186,7 @@ def civicrm_contributions_to_features(
             stacklevel=2,
         )
 
-    df = _typed_gift_rows(df)
+    df = _typed_gift_rows(df, dayfirst=dayfirst)
     if df.empty:
         return _empty_feature_frame()
 
@@ -230,7 +237,7 @@ def _require_civicrm_columns(df: pd.DataFrame) -> None:
         )
 
 
-def _typed_gift_rows(df: pd.DataFrame) -> pd.DataFrame:
+def _typed_gift_rows(df: pd.DataFrame, dayfirst: bool = False) -> pd.DataFrame:
     """Add the typed ``_contact_id`` / ``_ts`` / ``_amount`` columns to a
     received-rows frame and drop the rows they cannot place.
 
@@ -239,7 +246,7 @@ def _typed_gift_rows(df: pd.DataFrame) -> pd.DataFrame:
     """
     df = df.copy()
     df["_contact_id"] = _normalise_contact_id(df["contact_id"]).str.strip()
-    df["_ts"] = _to_datetime(df["receive_date"])
+    df["_ts"] = _to_datetime(df["receive_date"], dayfirst=dayfirst)
     df["_amount"] = _to_amount(df["total_amount"]).fillna(0.0)
     # A gift we cannot attribute to a donor, or place in time, contributes to no
     # feature; drop it rather than let a NaT poison a donor's recency.
@@ -415,7 +422,7 @@ def _to_amount(series: pd.Series) -> pd.Series:
     return direct.fillna(pd.to_numeric(cleaned, errors="coerce"))
 
 
-def _to_datetime(series: pd.Series) -> pd.Series:
+def _to_datetime(series: pd.Series, dayfirst: bool = False) -> pd.Series:
     """Parse CiviCRM dates to tz-naive UTC (matches the datasets' naive dates).
 
     ponytail: CiviCRM stores ``receive_date`` as ``YYYY-MM-DD HH:MM:SS``, but a
@@ -426,6 +433,10 @@ def _to_datetime(series: pd.Series) -> pd.Series:
     already-parsed datetime column; a slash date whose first field is above
     12 (``13/01/2025``) shows the file is day-first and raises a warning,
     because the other rows of that file are then read the wrong way round.
+
+    ``dayfirst=True`` reads slash dates day-first (``03/01/2025`` is 3
+    January) and flips the warning: it fires when a *second* field is above
+    12, which shows the file is month-first after all.
 
     A numeric column (dates stored as numbers) is read as ``YYYYMMDD``;
     any other number raises rather than being guessed at as epoch
@@ -442,16 +453,28 @@ def _to_datetime(series: pd.Series) -> pd.Series:
             )
         return pd.to_datetime(num.astype("Int64").astype("string"), format="%Y%m%d", errors="coerce")
     if pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series):
-        first = series.astype("string").str.extract(r"^\s*(\d{1,2})/\d{1,2}/", expand=False)
-        if (pd.to_numeric(first, errors="coerce") > 12).any():
+        # Which field of a slash date would be the month under the chosen
+        # reading? A value above 12 there proves the file is the other way round.
+        field = 2 if dayfirst else 1
+        probe = series.astype("string").str.extract(
+            r"^\s*(\d{1,2})/(\d{1,2})/", expand=True
+        )[field - 1]
+        if (pd.to_numeric(probe, errors="coerce") > 12).any():
+            other = "month-first" if dayfirst else "day-first"
+            this = "day-first" if dayfirst else "month-first"
+            example = "01/13/2025" if dayfirst else "13/01/2025"
             warnings.warn(
-                "Some slash-separated dates have a first field above 12 (e.g. "
-                "13/01/2025), so the file looks day-first, but dates are read "
-                "month-first: 03/01/2025 becomes March 1. Parse the column "
-                "with dayfirst=True yourself and pass datetimes instead.",
+                f"Some slash-separated dates have a {'second' if dayfirst else 'first'} "
+                f"field above 12 (e.g. {example}), so the file looks {other}, but "
+                f"dates are read {this}. "
+                + (
+                    "Drop dayfirst=True for this file."
+                    if dayfirst
+                    else "Pass dayfirst=True (--dayfirst on the CLI) to read them day-first."
+                ),
                 stacklevel=2,
             )
-    ts = pd.to_datetime(series, format="mixed", errors="coerce", utc=True)
+    ts = pd.to_datetime(series, format="mixed", dayfirst=dayfirst, errors="coerce", utc=True)
     return ts.dt.tz_localize(None)
 
 

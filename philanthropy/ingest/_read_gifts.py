@@ -137,7 +137,7 @@ def read_gifts(
         ``exclude_gift_types=`` for ``"little_green_light"``,
         ``exclude_transaction_types=`` for ``"ellucian_advance"``,
         ``exclude_donation_types=`` for ``"neon"``, or the
-        ``reference_date=`` every preset accepts.
+        ``reference_date=`` and ``dayfirst=`` every preset accepts.
 
     Returns
     -------
@@ -195,6 +195,7 @@ def read_gift_rows(
     path_or_df: Union[str, Path, pd.DataFrame, Iterable[Mapping]],
     *,
     source: str,
+    dayfirst: bool = False,
     **kwargs: Any,
 ) -> pd.DataFrame:
     """Read a CRM gift export and return one row per counted gift.
@@ -215,6 +216,9 @@ def read_gift_rows(
         memory, as for :func:`read_gifts`.
     source : str
         Which CRM the export came from. One of :data:`GIFT_SOURCES`.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first (``03/01/2025`` is 3 January).
+        Pass it to :func:`read_gifts` the same way to count the same gifts.
     **kwargs
         The source's row filter option, as for :func:`read_gifts`:
         ``statuses=`` for ``"civicrm"``, ``exclude_gift_types=`` for
@@ -276,7 +280,7 @@ def read_gift_rows(
             "gift_date": pd.Series(dtype="datetime64[ns]"),
             "gift_amount": pd.Series(dtype="float64"),
         })
-    df = _typed_gift_rows(df)
+    df = _typed_gift_rows(df, dayfirst=dayfirst)
     return pd.DataFrame({
         "donor_id": df["_contact_id"].to_numpy(),
         "gift_date": df["_ts"].to_numpy(),

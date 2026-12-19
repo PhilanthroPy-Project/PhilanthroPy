@@ -99,6 +99,7 @@ def donorperfect_gifts_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     exclude_record_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_RECORD_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a DonorPerfect gift export into donor-level features.
 
@@ -130,6 +131,10 @@ def donorperfect_gifts_to_features(
         double-counts pledged dollars and split-gift totals. Rows whose
         record type is blank are kept either way: an unlabelled row cannot
         be shown to be a commitment.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -183,7 +188,7 @@ def donorperfect_gifts_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

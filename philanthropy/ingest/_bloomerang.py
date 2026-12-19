@@ -56,23 +56,17 @@ instalment as a separate Pledge Payment applied against its balance.
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import BLOOMERANG, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_ENTRY_TYPES",
@@ -92,35 +86,6 @@ DEFAULT_EXCLUDED_ENTRY_TYPES = (
     "Recurring Donation",
 )
 
-# Bloomerang header normalisation, applied before the CiviCRM bridge's own.
-# Case and punctuation are already collapsed ("Account Number" ->
-# account_number), so this maps only the residue onto the canonical names.
-# Anything absent here falls through to the CiviCRM canonicaliser, which
-# already handles the labels the two systems happen to share ("Amount",
-# "Email", "First Name").
-_HEADER_ALIASES = {
-    # Constituent key: report/export label, then REST API field name.
-    "account_number": "contact_id",
-    "accountid": "contact_id",
-    "account_id": "contact_id",
-    # Date: shared by the report column and the API field.
-    "date": "receive_date",
-    # Amount: shared by the report column and the API field.
-    "amount": "total_amount",
-    # Entry type: the column this module exists to read.
-    "transaction_type": "gift_type",
-    "entrytype": "gift_type",
-    "entry_type": "gift_type",
-    # Fund: Bloomerang's GL-style designation, the analogue of CiviCRM's
-    # Financial Type. Feeds distinct_financial_types.
-    "fund": "financial_type",
-    "fundname": "financial_type",
-    "fund_name": "financial_type",
-}
-
-# Entry-type matching key: strip everything but letters and digits so
-# "Pledge Payment" and "PledgePayment" collapse to one value.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def bloomerang_transactions_to_features(
@@ -211,47 +176,6 @@ def bloomerang_transactions_to_features(
     )
 
 
-def _bloomerang_received_rows(
-    transactions: Union[Iterable[Mapping], pd.DataFrame],
-    exclude_entry_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_ENTRY_TYPES,
-) -> pd.DataFrame:
-    """Normalise a Bloomerang transaction export and keep only the rows
-    recording money received, the rows
-    :func:`bloomerang_transactions_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_to_frame(transactions), _canonical_bloomerang)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Bloomerang transaction export is missing {missing}. Export the "
-            f"'Account Number', 'Date' and 'Amount' fields (REST API: "
-            f"AccountId, Date, Amount); got {sorted(df.columns)}."
-        )
-
-    if exclude_entry_types:
-        if "gift_type" in df.columns:
-            unwanted = {_entry_type_key(t) for t in exclude_entry_types}
-            keys = df["gift_type"].map(_entry_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                f"Bloomerang transaction export has no entry type column, so "
-                f"exclude_entry_types={tuple(exclude_entry_types)!r} could not "
-                f"be applied: pledges and recurring-donation schedules (if "
-                f"any) are summed alongside the payments made against them, "
-                f"which counts every committed dollar twice. Add the "
-                f"'Transaction Type' field to the export.",
-                stacklevel=3,
-            )
-
-    return df
-
-
 def read_bloomerang_transactions(path: Union[str, Path]) -> pd.DataFrame:
     """Read Bloomerang transaction export CSV(s) into one frame.
 
@@ -288,12 +212,16 @@ def read_bloomerang_transactions(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_bloomerang(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _entry_type_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+def _bloomerang_received_rows(
+    transactions: Union[Iterable[Mapping], pd.DataFrame],
+    exclude_entry_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_ENTRY_TYPES,
+) -> pd.DataFrame:
+    """Normalise a Bloomerang transaction export and keep only the rows
+    recording money received, the rows
+    :func:`bloomerang_transactions_to_features` counts.
+
+    Shared with the CLI's raw gift log so both count the same gifts.
+    """
+    return _received_rows(BLOOMERANG, transactions, exclude_entry_types)

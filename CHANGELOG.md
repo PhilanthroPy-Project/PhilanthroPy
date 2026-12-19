@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Changed
+- JOSS paper: the Software design section now states the alternative rejected for each of its three constraints and why, and the conformance check count is re-measured.
 - **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
   from each gift's nearest discharge on or before the gift date, not from the
   donor's single latest discharge. Fit freezes a sorted array of discharge dates

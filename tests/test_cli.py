@@ -703,6 +703,11 @@ _RAW_GIFT_EXPORTS = {
         "1,2025-01-10,1000,Pledge",
         "1,2025-02-10,100,Pledge Payment",
     ),
+    "virtuous": (
+        "contactId,giftDate,amount,giftType",
+        "1,2025-01-10,1000,Reversing Transaction",
+        "1,2025-02-10,100,Cash",
+    ),
 }
 
 

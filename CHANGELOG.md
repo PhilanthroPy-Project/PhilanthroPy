@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   encounter rows). Feature values change for donors with more than one
   encounter; single-encounter donors are unchanged. A gift before any discharge
   is `NaN`, as before (closes #384).
+- Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
+### Added
+- New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
 
 ## [0.11.0] - 2026-12-19
 
@@ -1633,7 +1636,8 @@ The API freeze. No code changes: 1.0.0 is a promise, not a feature.
 
 ### Notes
 The five 1.0 gates all hold at this commit: 0.7.0 published; the public-API
-contract test green with no exemption added since 0.7.0; no `deprecated_alias`
+contract test green, and no symbol that passed a contract check at 0.7.0 has
+since been exempted from it; no `deprecated_alias`
 anywhere in `philanthropy/`; `__version__ == importlib.metadata.version(...)`
 and `py.typed` in the wheel; every `__all__` symbol carries a tier and no Tier 1
 entry is mid-deprecation.

@@ -7,6 +7,7 @@ How-to guides are task recipes. Each one solves a specific problem and assumes y
 * [Use the CLI](use_the_cli.md)
 * [Use PhilanthroPy from R](use_from_r.md)
 * [Run the Check on Your Own Donor Score](run_the_check_on_your_donor_score.md)
+* [Check Whether a Score Is Calibrated](check_score_calibration.md)
 * [Make a Call List Report](make_a_call_list_report.md)
 * [Ingest UniSchema Events](ingest_unischema_events.md)
 * [Ingest CiviCRM Contributions](ingest_civicrm_contributions.md)

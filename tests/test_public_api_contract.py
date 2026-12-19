@@ -22,7 +22,9 @@ Introspection only: no fixtures, no data files. It asserts four things:
 
 Exemptions live in ``_EXEMPT`` with a written reason each, and
 ``test_no_exemption_is_stale`` fails once an exemption stops applying. At 1.0
-(W3.18) the gate is "no exemption added since 0.7.0".
+(W3.18) the gate is "no symbol that passed a contract check at 0.7.0 has
+since been exempted from it". The ratified exemptions are frozen in
+``test_exemption_lists_match_the_ratified_set``.
 """
 
 from __future__ import annotations
@@ -407,6 +409,20 @@ def test_no_exemption_is_listed_twice():
         f"skips every check, so the array-fit entry is dead weight that will "
         f"outlive the reason written next to it."
     )
+
+
+def test_exemption_lists_match_the_ratified_set():
+    # Adding an exemption must show up as a diff here that a reviewer approves.
+    # GiftIntervalCalibrator (82ac4cc), EncounterTransformer and
+    # MatchingGiftFeaturizer (38548d1, #198) were ratified under #357: none
+    # loosened a check a symbol passed at 0.7.0.
+    assert set(_EXEMPT) == {
+        "RFMTransformer", "UpliftTLearner", "FinancialForecastModel",
+        "GiftIntervalCalibrator",
+    }
+    assert set(_EXEMPT_ARRAY_FIT) == {
+        "EncounterTransformer", "MatchingGiftFeaturizer",
+    }
 
 
 def test_every_exemption_carries_a_reason():

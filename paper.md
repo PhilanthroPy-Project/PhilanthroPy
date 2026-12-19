@@ -213,9 +213,8 @@ Within those constraints, generative AI assistance (Anthropic Claude
 models used through Claude Code in an agentic workflow, among them Claude
 Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5 and Opus 5.5)
 was used during development across implementation, tests, documentation, and the
-drafting of this paper. No numeric split between authored and AI-assisted output
-is offered, because the author has not measured one and declines to estimate it;
-the review gate is stated instead. Nothing lands without the full gate green:
+drafting of this paper. Every change, authored or AI-assisted, lands only with
+the full gate green:
 flake8, mypy, the docstring examples, the test suite against the coverage floors
 above, an OS and Python-version matrix, a dependency-floor install, a
 packaging-metadata check, and the conformance battery.

@@ -46,23 +46,17 @@ Gift Types" and "Gift Types and Subtypes"; Blackbaud Knowledgebase article
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import RAISERS_EDGE, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_GIFT_TYPES",
@@ -94,43 +88,6 @@ DEFAULT_EXCLUDED_GIFT_TYPES = (
     "MG Write Off",
 )
 
-# Raiser's Edge header normalisation, applied before the CiviCRM bridge's own.
-# Case and punctuation are already collapsed ("Gift Date" -> gift_date), so this
-# maps only the residue onto the canonical names. Anything absent here falls
-# through to the CiviCRM canonicaliser, which already handles the labels the two
-# systems happen to share ("Amount", "Email", "First Name").
-_HEADER_ALIASES = {
-    # Constituent key: export label, RE7 database column, SKY API field.
-    "constituent_id": "contact_id",
-    "constituent_system_record_id": "contact_id",
-    "constituent_lookup_id": "contact_id",
-    "constit_id": "contact_id",
-    "donor_id": "contact_id",
-    # Date. The guide renames this field per gift type: a Pledge row carries
-    # "Pledged on" where a Cash row carries "Gift date".
-    "gift_date": "receive_date",
-    "pledged_on": "receive_date",
-    "date": "receive_date",
-    "dte": "receive_date",
-    # Amount, renamed per gift type the same way: "Pledge amt" on a Pledge,
-    # "Value" on a Gift-in-Kind or Stock/Property.
-    "gift_amount": "total_amount",
-    "pledge_amt": "total_amount",
-    "pledge_amount": "total_amount",
-    "value": "total_amount",
-    # Gift type: the column this module exists to read.
-    "type": "gift_type",
-    "gift_type_name": "gift_type",
-    # Fund is the Raiser's Edge analogue of CiviCRM's Financial Type: the GL
-    # classification a gift is designated to. It feeds distinct_financial_types.
-    "fund": "financial_type",
-    "fund_description": "financial_type",
-    "fund_id": "financial_type",
-}
-
-# Gift-type matching key: strip everything but letters and digits so
-# "Recurring Gift", "RecurringGift" and "recurring_gift" collapse to one value.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def raisers_edge_gifts_to_features(
@@ -220,46 +177,6 @@ def raisers_edge_gifts_to_features(
     )
 
 
-def _raisers_edge_received_rows(
-    gifts: Union[Iterable[Mapping], pd.DataFrame],
-    exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_GIFT_TYPES,
-) -> pd.DataFrame:
-    """Normalise a Raiser's Edge gift export and keep only the rows
-    recording money received, the rows
-    :func:`raisers_edge_gifts_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_to_frame(gifts), _canonical_raisers_edge)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Raiser's Edge gift export is missing {missing}. Export the "
-            f"'Constituent ID', 'Gift Date' and 'Gift Amount' fields (SKY API: "
-            f"constituent_id, date, amount); got {sorted(df.columns)}."
-        )
-
-    if exclude_gift_types:
-        if "gift_type" in df.columns:
-            unwanted = {_gift_type_key(t) for t in exclude_gift_types}
-            keys = df["gift_type"].map(_gift_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                f"Raiser's Edge gift export has no gift type column, so "
-                f"exclude_gift_types={tuple(exclude_gift_types)!r} could not be "
-                f"applied: pledges and recurring gift templates (if any) are "
-                f"summed alongside the payments made against them, which counts "
-                f"every committed dollar twice. Add the 'Gift Type' field to the "
-                f"export.",
-                stacklevel=3,
-            )
-    return df
-
-
 def read_raisers_edge_gifts(path: Union[str, Path]) -> pd.DataFrame:
     """Read Raiser's Edge gift export CSV(s) into one frame.
 
@@ -294,12 +211,16 @@ def read_raisers_edge_gifts(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_raisers_edge(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _gift_type_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+def _raisers_edge_received_rows(
+    gifts: Union[Iterable[Mapping], pd.DataFrame],
+    exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_GIFT_TYPES,
+) -> pd.DataFrame:
+    """Normalise a Raiser's Edge gift export and keep only the rows
+    recording money received, the rows
+    :func:`raisers_edge_gifts_to_features` counts.
+
+    Shared with the CLI's raw gift log so both count the same gifts.
+    """
+    return _received_rows(RAISERS_EDGE, gifts, exclude_gift_types)

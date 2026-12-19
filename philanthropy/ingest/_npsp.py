@@ -73,23 +73,17 @@ which documents ``Awarded`` as the Grant record type's closed/won stage.
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import NPSP, _received_rows
 
 __all__ = [
     "DEFAULT_INCLUDED_STAGES",
@@ -112,51 +106,6 @@ DEFAULT_INCLUDED_STAGES = (
     "Posted",
 )
 
-# Donor-key precedence: NPSP's default Household Account model keys a gift to
-# the Account, so when an export carries both the Account and the Opportunity's
-# Primary Contact, the Account is the intended donor key (see
-# _prefer_account_donor_key below).
-_ACCOUNT_KEY_ALIASES = frozenset({"account_id", "accountid", "account_name"})
-_NAME_KEY_ALIASES = frozenset({"account_name"})
-_CONTACT_KEY_ALIASES = frozenset({"primary_contact", "npsp_primary_contact_c"})
-
-# NPSP header normalisation, applied before the CiviCRM bridge's own. Case and
-# punctuation are already collapsed ("Close Date" -> close_date), so this maps
-# only the residue onto the canonical names. Anything absent here falls
-# through to the CiviCRM canonicaliser, which already handles the labels the
-# two systems happen to share ("Amount", "Email", "First Name").
-_HEADER_ALIASES = {
-    # Donor key: NPSP's default Household Account model keys a gift to the
-    # Account; "Primary Contact" is the Opportunity's contact-level donor.
-    # Report label, then raw API field name, for each.
-    "account_id": "contact_id",
-    "accountid": "contact_id",
-    "account_name": "contact_id",
-    "primary_contact": "contact_id",
-    "npsp_primary_contact_c": "contact_id",
-    # Date: report label "Close Date", API field CloseDate, Data Import
-    # template header "Donation Date".
-    "close_date": "receive_date",
-    "closedate": "receive_date",
-    "donation_date": "receive_date",
-    # Amount: Data Import template header. "Amount" itself is already handled
-    # by the CiviCRM canonicaliser this falls through to.
-    "donation_amount": "total_amount",
-    # Stage: the column this module exists to read.
-    "stage": "gift_type",
-    "stagename": "gift_type",
-    "donation_stage": "gift_type",
-    # Record Type: NPSP's Opportunity classification (Donation, Grant,
-    # In-Kind, Major Gift, ...), the NPSP analogue of Raiser's Edge's Fund.
-    "record_type": "financial_type",
-    "recordtype_name": "financial_type",
-    "donation_record_type_name": "financial_type",
-}
-
-# Stage-matching key: strip everything but letters and digits so "Closed Won"
-# and "closed_won" collapse to one value, matching the Raiser's Edge bridge's
-# gift-type matching.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def npsp_opportunities_to_features(
@@ -255,47 +204,6 @@ def npsp_opportunities_to_features(
     )
 
 
-def _npsp_received_rows(
-    opportunities: Union[Iterable[Mapping], pd.DataFrame],
-    include_stages: Optional[Sequence[str]] = DEFAULT_INCLUDED_STAGES,
-) -> pd.DataFrame:
-    """Normalise an NPSP Opportunity export and keep only the rows
-    recording money received, the rows
-    :func:`npsp_opportunities_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_prefer_account_donor_key(_to_frame(opportunities)), _canonical_npsp)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"NPSP Opportunity export is missing {missing}. Export the "
-            f"'Account ID' (or 'Primary Contact'), 'Close Date' and 'Amount' "
-            f"fields (Salesforce API: AccountId, CloseDate, Amount); got "
-            f"{sorted(df.columns)}."
-        )
-
-    if include_stages:
-        if "gift_type" in df.columns:
-            wanted = {_stage_key(s) for s in include_stages}
-            keys = df["gift_type"].map(_stage_key)
-            df = df[(keys == "") | keys.isin(wanted)]
-        else:
-            warnings.warn(
-                f"NPSP Opportunity export has no Stage column, so "
-                f"include_stages={tuple(include_stages)!r} could not be "
-                f"applied: a Pledged instalment or an open-pipeline row (if "
-                f"any) is summed alongside the Closed Won row recording a "
-                f"gift's receipt, which counts money that was never given. "
-                f"Add the 'Stage' field to the export.",
-                stacklevel=3,
-            )
-    return df
-
-
 def read_npsp_opportunities(path: Union[str, Path]) -> pd.DataFrame:
     """Read NPSP Opportunity export CSV(s) into one frame.
 
@@ -331,49 +239,16 @@ def read_npsp_opportunities(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_npsp(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _prefer_account_donor_key(df: pd.DataFrame) -> pd.DataFrame:
-    """Resolve which column is the donor key when an export has both.
+def _npsp_received_rows(
+    opportunities: Union[Iterable[Mapping], pd.DataFrame],
+    include_stages: Optional[Sequence[str]] = DEFAULT_INCLUDED_STAGES,
+) -> pd.DataFrame:
+    """Normalise an NPSP Opportunity export and keep only the rows
+    recording money received, the rows
+    :func:`npsp_opportunities_to_features` counts.
 
-    NPSP's default Household Account model keys a gift to the Account, not
-    the Opportunity's ``Primary Contact`` (see module docstring). Without
-    this, an export carrying both columns would have them collapse onto the
-    same ``contact_id`` name and ``_normalise_headers`` would silently keep
-    whichever one happens to come first in the export's column order. Drop
-    the Primary Contact column(s) first instead, so the donor key is always
-    the Account when both are present.
+    Shared with the CLI's raw gift log so both count the same gifts.
     """
-    if df.empty:
-        return df
-    raw_keys = {c: _NON_ALNUM.sub("_", str(c).strip().lower()).strip("_") for c in df.columns}
-    has_account = any(k in _ACCOUNT_KEY_ALIASES - _NAME_KEY_ALIASES for k in raw_keys.values())
-    has_contact = any(k in _CONTACT_KEY_ALIASES for k in raw_keys.values())
-    if has_account and has_contact:
-        drop_cols = [c for c, k in raw_keys.items() if k in _CONTACT_KEY_ALIASES]
-        df = df.drop(columns=drop_cols)
-    # An Account Name is not unique: two households both named "Smith
-    # Household" would merge into one donor. Any id column wins over it,
-    # whatever the column order; the name is the key only as a last resort.
-    names = [c for c, k in raw_keys.items() if k in _NAME_KEY_ALIASES]
-    if names:
-        if has_account or has_contact:
-            df = df.drop(columns=names)
-        else:
-            warnings.warn(
-                "NPSP Opportunity export has no Account ID or Primary Contact "
-                "column, so the Account Name is used as the donor key: "
-                "different households with the same name are merged into one "
-                "donor. Add the 'Account ID' field to the export.",
-                stacklevel=4,
-            )
-    return df
-
-
-def _stage_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+    return _received_rows(NPSP, opportunities, include_stages)

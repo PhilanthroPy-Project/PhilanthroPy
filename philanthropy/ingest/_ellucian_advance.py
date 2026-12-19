@@ -82,6 +82,7 @@ def ellucian_advance_gifts_to_features(
     exclude_transaction_types: Sequence[str] | None = (
         DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
     ),
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate an Ellucian CRM Advance transaction export into donor features.
 
@@ -109,6 +110,10 @@ default=DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
         drops ``Straight Pledge (Primary)`` and ``Straight Pledge (Joint)``.
         ``None`` or an empty sequence disables the filter and sums every
         row, pledges included.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -150,7 +155,7 @@ default=DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

@@ -174,6 +174,7 @@ def blackbaud_crm_revenue_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     include_revenue_types: Optional[Sequence[str]] = DEFAULT_INCLUDED_REVENUE_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Blackbaud CRM revenue export into donor-level features.
 
@@ -220,6 +221,10 @@ def blackbaud_crm_revenue_to_features(
         payments that satisfy it. Rows whose transaction type is blank are
         kept either way: an unlabelled row cannot be shown to be a
         commitment.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -279,7 +284,7 @@ def blackbaud_crm_revenue_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

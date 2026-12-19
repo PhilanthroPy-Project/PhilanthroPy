@@ -89,6 +89,20 @@ _EXPORTS = {
         "2,2025-03-10,60,Donation",
         "2,not a date,70,Donation",
     ),
+    "givebutter": (
+        "Contact ID,Transaction Date (UTC),Amount,Status Friendly",
+        "1,2024-01-10,1000,failed",
+        "1,2024-02-10,100,succeeded",
+        "2,2025-03-10,60,succeeded",
+        "2,not a date,70,succeeded",
+    ),
+    "virtuous": (
+        "contactId,giftDate,amount,giftType",
+        "1,2024-01-10,1000,Reversing Transaction",
+        "1,2024-02-10,100,Cash",
+        "2,2025-03-10,60,EFT",
+        "2,not a date,70,Cash",
+    ),
 }
 
 

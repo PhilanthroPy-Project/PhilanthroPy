@@ -93,6 +93,7 @@ def bloomerang_transactions_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     exclude_entry_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_ENTRY_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Bloomerang transaction export into donor-level features.
 
@@ -123,6 +124,10 @@ def bloomerang_transactions_to_features(
         pledged dollars and counts a recurring schedule never charged. Rows
         whose entry type is blank are kept either way: an unlabelled row
         cannot be shown to be a commitment.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -172,7 +177,7 @@ def bloomerang_transactions_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

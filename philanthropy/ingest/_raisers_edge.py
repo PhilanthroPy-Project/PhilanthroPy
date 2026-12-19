@@ -95,6 +95,7 @@ def raisers_edge_gifts_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_GIFT_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Raiser's Edge gift export into donor-level features.
 
@@ -123,6 +124,10 @@ def raisers_edge_gifts_to_features(
         disables the filter and sums **every** row, which double-counts pledged
         dollars. Rows whose gift type is blank are kept either way: an unlabelled
         row cannot be shown to be a commitment.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -173,7 +178,7 @@ def raisers_edge_gifts_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

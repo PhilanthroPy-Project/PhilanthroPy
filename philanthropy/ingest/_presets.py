@@ -662,3 +662,98 @@ RAISERS_EDGE = _Preset(
         "export."
     ),
 )
+
+def _givebutter_donor_key(df: pd.DataFrame) -> pd.DataFrame:
+    """Use ``Contact ID`` as the donor key, falling back to a normalised email.
+
+    Givebutter's export has no stable donor key on rows without a contact
+    record, so those rows are keyed by their ``Email`` (or ``Contact Email``)
+    stripped and lower-cased. One person with two emails is two donors.
+    """
+    if df.empty:
+        return df
+    keys = {c: _NON_ALNUM.sub("_", str(c).strip().lower()).strip("_") for c in df.columns}
+
+    def first(*names: str) -> Any:
+        return next((c for c, k in keys.items() if k in names), None)
+
+    cid = first("contact_id")
+    email = first("email", "contact_email")
+    if cid is None and email is None:
+        return df
+    key = pd.Series(pd.NA, index=df.index, dtype="string")
+    if cid is not None:
+        ids = df[cid].astype("string").str.strip()
+        key = ids.mask(ids == "")
+    if email is not None:
+        mail = df[email].astype("string").str.strip().str.lower()
+        key = key.fillna(mail.mask(mail == ""))
+    df = df.drop(columns=[c for c in (cid,) if c is not None])
+    df["contact_id"] = key
+    return df
+
+
+# Givebutter header normalisation. Labels are from the "All Transactions"
+# export; the snake_case names are the REST API's Transaction fields.
+_GIVEBUTTER_ALIASES = {
+    "transaction_date_utc": "receive_date",
+    "transaction_date": "receive_date",
+    "transacted_at": "receive_date",
+    "status_friendly": "status",
+    "status": "status",
+}
+
+GIVEBUTTER = _Preset(
+    header_aliases=_GIVEBUTTER_ALIASES,
+    type_column='status',
+    mode='include',
+    missing_msg=(
+        "Givebutter transactions export is missing {missing}. Export the "
+        "'Contact ID' (or 'Email'), 'Transaction Date (UTC)' and 'Amount' "
+        "columns; got {got}."
+    ),
+    warn_msg=(
+        "Givebutter transactions export has no status column, so "
+        "include_statuses={types!r} could not be applied: authorized, "
+        "canceled and failed transactions (if any) are counted as money "
+        "received. Add the 'Status Friendly' column to the export."
+    ),
+    prep=_givebutter_donor_key,
+)
+
+
+# Virtuous header normalisation. Case and punctuation are already collapsed
+# ("GIFT_DATE_UTC" -> gift_date_utc, "giftDate" -> giftdate), so this maps the
+# residue onto the canonical names. Names come from the CRM+ API Gift object
+# and the analytics GIFTS table; Virtuous documents no in-app export labels.
+_VIRTUOUS_ALIASES = {
+    # Donor key: API contactId; warehouse CONTACT_KEY (the giving unit).
+    "contactid": "contact_id",
+    "contact_key": "contact_id",
+    # Date: API giftDate; warehouse GIFT_DATE_UTC.
+    "giftdate": "receive_date",
+    "gift_date_utc": "receive_date",
+    # Amount: API and warehouse both use amount / AMOUNT, already canonical.
+    # Gift type: API giftType; warehouse GIFT_TYPE (a numeric code there).
+    "gifttype": "gift_type",
+    # Currency: API currencyCode; warehouse CURRENCY_CODE.
+    "currencycode": "currency",
+    "currency_code": "currency",
+}
+
+VIRTUOUS = _Preset(
+    header_aliases=_VIRTUOUS_ALIASES,
+    type_column='gift_type',
+    mode='exclude',
+    missing_msg=(
+        "Virtuous gift export is missing {missing}. Export the "
+        "contact id, gift date and amount fields (API: contactId, "
+        "giftDate, amount); got {got}."
+    ),
+    warn_msg=(
+        "Virtuous gift export has no gift type column, so "
+        "exclude_gift_types={types!r} could not be applied: reversing "
+        "transactions (if any) are counted as gifts. Add the 'giftType' "
+        "field to the export."
+    ),
+)

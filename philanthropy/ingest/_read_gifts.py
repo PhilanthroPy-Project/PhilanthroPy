@@ -3,7 +3,8 @@ philanthropy.ingest._read_gifts
 ================================
 One call over the CiviCRM, Raiser's Edge, Blackbaud CRM, NPSP, Nonprofit
 Cloud, Bloomerang, DonorPerfect, Little Green Light, Ellucian CRM
-Advance and Neon CRM gift bridges.
+Advance, Neon CRM and Givebutter gift bridges.
+Advance, Neon CRM and Virtuous gift bridges.
 
 Each bridge module pairs its own ``read_<source>_...`` loader with a
 ``<source>_..._to_features`` aggregator, because each CRM's export needs its
@@ -66,6 +67,16 @@ from ._nonprofit_cloud import (
 )
 from ._npsp import _npsp_received_rows, npsp_opportunities_to_features, read_npsp_opportunities
 from ._raisers_edge import _raisers_edge_received_rows, raisers_edge_gifts_to_features, read_raisers_edge_gifts
+from ._givebutter import (
+    _givebutter_received_rows,
+    givebutter_transactions_to_features,
+    read_givebutter_transactions,
+)
+from ._virtuous import (
+    _virtuous_received_rows,
+    virtuous_gifts_to_features,
+    read_virtuous_gifts,
+)
 
 __all__ = ["GIFT_SOURCES", "read_gifts", "read_gift_rows"]
 
@@ -81,6 +92,8 @@ GIFT_SOURCES: Tuple[str, ...] = (
     "little_green_light",
     "ellucian_advance",
     "neon",
+    "givebutter",
+    "virtuous",
 )
 
 # (reader, aggregator) pair per source.
@@ -101,6 +114,8 @@ _REGISTRY: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Callable
         ellucian_advance_gifts_to_features,
     ),
     "neon": (read_neon_donations, neon_donations_to_features),
+    "givebutter": (read_givebutter_transactions, givebutter_transactions_to_features),
+    "virtuous": (read_virtuous_gifts, virtuous_gifts_to_features),
 }
 
 
@@ -136,8 +151,10 @@ def read_gifts(
         ``exclude_record_types=`` for ``"donorperfect"``,
         ``exclude_gift_types=`` for ``"little_green_light"``,
         ``exclude_transaction_types=`` for ``"ellucian_advance"``,
-        ``exclude_donation_types=`` for ``"neon"``, or the
-        ``reference_date=`` every preset accepts.
+        ``exclude_donation_types=`` for ``"neon"``,
+        ``include_statuses=`` for ``"givebutter"``, or the
+        ``exclude_gift_types=`` for ``"virtuous"``, or the
+        ``reference_date=`` and ``dayfirst=`` every preset accepts.
 
     Returns
     -------
@@ -188,6 +205,8 @@ _ROW_FILTERS: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Optio
     "little_green_light": (read_little_green_light_gifts, _little_green_light_received_rows),
     "ellucian_advance": (read_ellucian_advance_gifts, _ellucian_advance_received_rows),
     "neon": (read_neon_donations, _neon_received_rows),
+    "givebutter": (read_givebutter_transactions, _givebutter_received_rows),
+    "virtuous": (read_virtuous_gifts, _virtuous_received_rows),
 }
 
 
@@ -195,6 +214,7 @@ def read_gift_rows(
     path_or_df: Union[str, Path, pd.DataFrame, Iterable[Mapping]],
     *,
     source: str,
+    dayfirst: bool = False,
     **kwargs: Any,
 ) -> pd.DataFrame:
     """Read a CRM gift export and return one row per counted gift.
@@ -215,6 +235,9 @@ def read_gift_rows(
         memory, as for :func:`read_gifts`.
     source : str
         Which CRM the export came from. One of :data:`GIFT_SOURCES`.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first (``03/01/2025`` is 3 January).
+        Pass it to :func:`read_gifts` the same way to count the same gifts.
     **kwargs
         The source's row filter option, as for :func:`read_gifts`:
         ``statuses=`` for ``"civicrm"``, ``exclude_gift_types=`` for
@@ -276,7 +299,7 @@ def read_gift_rows(
             "gift_date": pd.Series(dtype="datetime64[ns]"),
             "gift_amount": pd.Series(dtype="float64"),
         })
-    df = _typed_gift_rows(df)
+    df = _typed_gift_rows(df, dayfirst=dayfirst)
     return pd.DataFrame({
         "donor_id": df["_contact_id"].to_numpy(),
         "gift_date": df["_ts"].to_numpy(),

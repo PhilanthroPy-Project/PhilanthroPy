@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Documentation
+- JOSS paper: cite the author's audit of quantile-to-index conversion in conformal-prediction libraries (arXiv:2611.23329) where `conformal_pvalue` is described, since it counts the rank directly instead of going through a quantile function.
 - JOSS paper: trimmed to 1,728 words by `pandoc -t plain` (was 1,755, over the 1,750 limit) by tightening four sentences; no claims or citations removed.
 - `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
   version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.

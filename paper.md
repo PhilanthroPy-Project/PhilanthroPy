@@ -162,7 +162,9 @@ six, because tracing roughly doubled run time on older Pythons.
 `philanthropy.metrics` also exposes `conformal_pvalue`, the non-smoothed
 split-conformal p-value against a held-out calibration set, in the
 `(1 + |{i : s_i >= s}|) / (n + 1)` form of eq. (3) of @bates2023outliers, whose
-`+1` terms retain the test point [@vovk2005conformal]. Under exchangeability of
+`+1` terms retain the test point [@vovk2005conformal]. It counts the rank
+directly, since a quantile function can land on the wrong rank
+[@lalakiya2026level]. Under exchangeability of
 calibration and test scores the statistic is super-uniform, so thresholding
 it at `alpha` bounds the expected selection rate at `alpha` in finite samples.
 Reading that bound as a false-positive rate additionally requires a

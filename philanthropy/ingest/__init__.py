@@ -69,6 +69,10 @@ missing after the rename.
 per-type engagement features, generalising the pattern above to an
 open-ended set of activity types discovered from the data itself.
 
+``engagement_mode_features`` counts that same kind of activity log by CASE
+alumni-engagement mode (philanthropic, volunteer, experiential,
+communication) using a caller-supplied ``mode_map``.
+
 ``read_gifts(path_or_df, source=...)`` looks up the CiviCRM, Raiser's Edge,
 Nonprofit Cloud or NPSP reader-and-aggregator pair by name, for a caller
 working with more than one CRM export format.
@@ -111,6 +115,7 @@ from ._ellucian_advance import (
     ellucian_advance_gifts_to_features,
     read_ellucian_advance_gifts,
 )
+from ._engagement_modes import engagement_mode_features
 from ._little_green_light import (
     DEFAULT_EXCLUDED_LGL_GIFT_TYPES,
     little_green_light_gifts_to_features,
@@ -167,6 +172,7 @@ __all__ = [
     "constituent_events_to_features",
     "donorperfect_gifts_to_features",
     "ellucian_advance_gifts_to_features",
+    "engagement_mode_features",
     "little_green_light_gifts_to_features",
     "map_columns",
     "neon_donations_to_features",

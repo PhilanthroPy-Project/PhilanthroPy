@@ -28,6 +28,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   default. Virtuous keeps pledges and recurring schedules outside the gift
   table, so there is no commitment row to double-count (closes #239).
 - New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
+### Added
+- `philanthropy.visualisation.plot_score_explanation(explanation, row, ax=None)` draws one donor's rows from `explain_donor_scores` as a signed horizontal bar chart, ordered by rank (closes #345).
+- `philanthropy.ingest.engagement_mode_features()` counts a long activity log by CASE alumni-engagement mode (philanthropic, volunteer, experiential, communication) from a required `mode_map`, with an `as_of` cutoff, a `window_years` lookback, and `n_modes_engaged` / `engaged` columns. New how-to page, "Build alumni engagement features" (closes #394).
 
 ## [0.11.0] - 2026-12-19
 

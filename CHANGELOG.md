@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Changed
+- The nine CRM gift readers in `philanthropy.ingest` now share one preset-driven
+  implementation (`ingest/_presets.py`) instead of nine copies of the same
+  header-alias, type-filter and missing-column logic. No behaviour change: public
+  names, signatures and docstrings are untouched. A new reader is now a preset
+  entry plus a thin wrapper; the CONTRIBUTING checklist says so (#383).
 - **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
   from each gift's nearest discharge on or before the gift date, not from the
   donor's single latest discharge. Fit freezes a sorted array of discharge dates

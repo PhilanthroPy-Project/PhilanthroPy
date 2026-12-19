@@ -125,23 +125,17 @@ in the same row rather than as separate rows.
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import BLACKBAUD_CRM, _received_rows
 
 __all__ = [
     "DEFAULT_INCLUDED_REVENUE_TYPES",
@@ -173,58 +167,6 @@ __all__ = [
 #: and ``"  PAYMENT  "``.
 DEFAULT_INCLUDED_REVENUE_TYPES = ("Payment",)
 
-# Blackbaud CRM header normalisation, applied before the CiviCRM bridge's own.
-# Case and punctuation are already collapsed ("Constituent ID" ->
-# constituent_id), so this maps only the residue onto the canonical names.
-# Anything absent here falls through to the CiviCRM canonicaliser, which
-# already handles the labels the two systems happen to share ("Amount",
-# "Email", "First Name"). Only labels and column names with a documented
-# source are listed: the Extended Output Formats reference, the database
-# schema, and the SKY API CreateRecurringGift payload.
-_HEADER_ALIASES = {
-    # Donor key: export label "Constituent ID"; physical column CONSTITUENTID
-    # (FK to CONSTITUENT.ID); API field constituent_id. CONSTITUENT.LOOKUPID
-    # is the human-facing unique identifier and is also accepted. A bare
-    # "Constituent" column is the constituent's name, not an id, so it is
-    # deliberately not a donor key: two donors can share a name.
-    "constituent_id": "contact_id",
-    "constituentid": "contact_id",
-    "lookup_id": "contact_id",
-    "lookupid": "contact_id",
-    "constituent_system_record_id": "contact_id",
-    "constituent_lookup_id": "contact_id",
-    # Date: export label "Date"; physical column DATE; API field date.
-    "date": "receive_date",
-    # Amount: export label "Amount"; physical column TRANSACTIONAMOUNT;
-    # API field amount. The batch table (BATCHREVENUE) uses a plain AMOUNT
-    # column, which the CiviCRM canonicaliser already handles.
-    "amount": "total_amount",
-    "transaction_amount": "total_amount",
-    "transactionamount": "total_amount",
-    # Revenue type: export label "Revenue Type"; physical column TYPECODE;
-    # API field type_code. The computed TYPE label is the string form
-    # ("Payment", "Pledge", ...). This is the structural transaction type the
-    # allowlist filters on.
-    "revenue_type": "gift_type",
-    "type": "gift_type",
-    # Application: export label "Application" or "Application type"; physical
-    # column APPLICATIONCODE; API field application_code. The computed
-    # APPLICATION label is the string form ("Donation", ...). Designation is
-    # the specific fund the split is allocated to, exposed by the export as
-    # "Designation" / "Designation ID" / "Designation name".
-    "application": "financial_type",
-    "application_type": "financial_type",
-    # Designation: export label "Designation", "Designation ID",
-    # "Designation name"; physical column DESIGNATIONID; API field
-    # designation_id.
-    "designation": "financial_type",
-    "designation_id": "financial_type",
-    "designation_name": "financial_type",
-}
-
-# Revenue-type matching key: strip everything but letters and digits so
-# "Recurring gift", "RecurringGift" and "recurring_gift" collapse to one value.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def blackbaud_crm_revenue_to_features(
@@ -341,48 +283,6 @@ def blackbaud_crm_revenue_to_features(
     )
 
 
-def _blackbaud_crm_received_rows(
-    revenue: Union[Iterable[Mapping], pd.DataFrame],
-    include_revenue_types: Optional[Sequence[str]] = DEFAULT_INCLUDED_REVENUE_TYPES,
-) -> pd.DataFrame:
-    """Normalise a Blackbaud CRM revenue export and keep only the rows
-    recording money received, the rows
-    :func:`blackbaud_crm_revenue_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_to_frame(revenue), _canonical_blackbaud_crm)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Blackbaud CRM revenue export is missing {missing}. Export the "
-            f"'Constituent ID', 'Date' and 'Amount' fields (database columns: "
-            f"CONSTITUENTID, DATE, TRANSACTIONAMOUNT); got {sorted(df.columns)}."
-        )
-
-    if include_revenue_types:
-        if "gift_type" in df.columns:
-            wanted = {_revenue_type_key(t) for t in include_revenue_types}
-            keys = df["gift_type"].map(_revenue_type_key)
-            df = df[(keys == "") | keys.isin(wanted)]
-        else:
-            warnings.warn(
-                f"Blackbaud CRM revenue export has no revenue type "
-                f"column, so include_revenue_types="
-                f"{tuple(include_revenue_types)!r} could not be applied: "
-                f"a pledge or a recurring gift schedule (if any) is summed "
-                f"alongside the payments made against it, which counts every "
-                f"committed dollar twice. Add the 'Revenue Type' field to the "
-                f"export.",
-                stacklevel=3,
-            )
-
-    return df
-
-
 def read_blackbaud_crm_revenue(path: Union[str, Path]) -> pd.DataFrame:
     """Read Blackbaud CRM revenue export CSV(s) into one frame.
 
@@ -418,12 +318,16 @@ def read_blackbaud_crm_revenue(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_blackbaud_crm(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _revenue_type_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+def _blackbaud_crm_received_rows(
+    revenue: Union[Iterable[Mapping], pd.DataFrame],
+    include_revenue_types: Optional[Sequence[str]] = DEFAULT_INCLUDED_REVENUE_TYPES,
+) -> pd.DataFrame:
+    """Normalise a Blackbaud CRM revenue export and keep only the rows
+    recording money received, the rows
+    :func:`blackbaud_crm_revenue_to_features` counts.
+
+    Shared with the CLI's raw gift log so both count the same gifts.
+    """
+    return _received_rows(BLACKBAUD_CRM, revenue, include_revenue_types)

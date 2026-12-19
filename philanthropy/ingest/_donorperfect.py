@@ -63,23 +63,17 @@ field as a payment-method descriptor in transaction listings.
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import DONORPERFECT, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_RECORD_TYPES",
@@ -98,40 +92,6 @@ DEFAULT_EXCLUDED_RECORD_TYPES = (
     "M",
 )
 
-# DonorPerfect header normalisation, applied before the CiviCRM bridge's own.
-# Case and punctuation are already collapsed ("Donor ID" -> donor_id), so
-# this maps only the residue onto the canonical names. Anything absent here
-# falls through to the CiviCRM canonicaliser, which already handles the
-# labels the two systems happen to share ("Amount", "Email", "First Name").
-_HEADER_ALIASES = {
-    # Donor key: export/report label, then DB column and XML API field.
-    "donor_id": "contact_id",
-    "donorid": "contact_id",
-    # Date: shared by the export label and the DB column/API field.
-    "gift_date": "receive_date",
-    "giftdate": "receive_date",
-    # Amount: DonorPerfect's own field is just "amount"; already handled by
-    # the CiviCRM canonicaliser this falls through to, so no entry needed,
-    # but the export/report label is spelled out.
-    "gift_amount": "total_amount",
-    "giftamount": "total_amount",
-    # Record type: the field this module exists to read. Not the same as
-    # DonorPerfect's own "gift_type" (a payment-method descriptor, e.g. CK),
-    # which is moved out of the way so it can never stand in for, or shadow,
-    # the record type the filter reads.
-    "record_type": "gift_type",
-    "recordtype": "gift_type",
-    "gift_type": "payment_type",
-    "gifttype": "payment_type",
-    # GL code: DonorPerfect's fund-like designation, the analogue of
-    # CiviCRM's Financial Type. Feeds distinct_financial_types.
-    "gl_code": "financial_type",
-    "glcode": "financial_type",
-}
-
-# Record-type matching key: strip everything but letters and digits so
-# "P", "p" and " P " collapse to one value.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def donorperfect_gifts_to_features(
@@ -227,46 +187,6 @@ def donorperfect_gifts_to_features(
     )
 
 
-def _donorperfect_received_rows(
-    gifts: Union[Iterable[Mapping], pd.DataFrame],
-    exclude_record_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_RECORD_TYPES,
-) -> pd.DataFrame:
-    """Normalise a DonorPerfect gift export and keep only the rows recording
-    money received, the rows :func:`donorperfect_gifts_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_to_frame(gifts), _canonical_donorperfect)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"DonorPerfect gift export is missing {missing}. Export the "
-            f"'Donor ID', 'Gift Date' and 'Gift Amount' fields (DB/API: "
-            f"DONOR_ID, GIFT_DATE, AMOUNT); got {sorted(df.columns)}."
-        )
-
-    if exclude_record_types:
-        if "gift_type" in df.columns:
-            unwanted = {_record_type_key(t) for t in exclude_record_types}
-            keys = df["gift_type"].map(_record_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                f"DonorPerfect gift export has no record type column, so "
-                f"exclude_record_types={tuple(exclude_record_types)!r} could "
-                f"not be applied: pledges and split-gift Main totals (if "
-                f"any) are summed alongside the payments/splits made "
-                f"against them, which counts every committed or split "
-                f"dollar twice. Add the 'Record Type' field to the export.",
-                stacklevel=3,
-            )
-
-    return df
-
-
 def read_donorperfect_gifts(path: Union[str, Path]) -> pd.DataFrame:
     """Read DonorPerfect gift export CSV(s) into one frame.
 
@@ -303,12 +223,15 @@ def read_donorperfect_gifts(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_donorperfect(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _record_type_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+def _donorperfect_received_rows(
+    gifts: Union[Iterable[Mapping], pd.DataFrame],
+    exclude_record_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_RECORD_TYPES,
+) -> pd.DataFrame:
+    """Normalise a DonorPerfect gift export and keep only the rows recording
+    money received, the rows :func:`donorperfect_gifts_to_features` counts.
+
+    Shared with the CLI's raw gift log so both count the same gifts.
+    """
+    return _received_rows(DONORPERFECT, gifts, exclude_record_types)

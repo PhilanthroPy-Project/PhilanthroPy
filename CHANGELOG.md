@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+- CI: the macOS test job was cancelled at about 15 minutes with no logs (#366).
+  The test job now has `timeout-minutes: 25`, pytest dumps all thread tracebacks
+  when a test runs past 300 s (`faulthandler_timeout`), and the coverage step
+  prints the 15 slowest tests, so a hang leaves a traceback instead of nothing.
+  The root cause is not yet known; this is the diagnostics step.
+
 ### Changed
 - JOSS paper: the Software design section now states the alternative rejected for each of its three constraints and why, and the conformance check count is re-measured.
 - The nine CRM gift readers in `philanthropy.ingest` now share one preset-driven

@@ -84,8 +84,8 @@ import pandas as pd
 from philanthropy.metrics import selection_rate_by_group
 
 donors = panel["donors"].astype({"donor_id": str}).set_index("donor_id").loc[new.index]
-wealth = pd.qcut(donors["wealth_estimate"], 4, labels=["Q1", "Q2", "Q3", "Q4"])
-cohort = "wealth " + wealth.astype(str) + " / FY" + donors["first_gift_fy"].astype(int).astype(str)
+wealth = pd.qcut(donors["wealth_estimate"], 4, labels=["Q1", "Q2", "Q3", "Q4"]).astype(object).fillna("none")
+cohort = "wealth " + wealth + " / FY" + donors["first_gift_fy"].astype(int).astype(str)
 flagged = (model.predict_proba(new[cols])[:, 1] > 0.5).astype(int)
 rates = pd.Series(selection_rate_by_group(flagged, cohort.to_numpy()))
 
@@ -99,17 +99,17 @@ print(f"{report['flagged_rate'].isna().sum()} of {len(report)} groups suppressed
 Output:
 
 ```text
-                       n  flagged_rate
-wealth Q3 / FY2023     2           NaN
-wealth Q4 / FY2021     4           NaN
-wealth Q1 / FY2022    11           NaN
-wealth Q1 / FY2021    15           NaN
-wealth Q4 / FY2018   199         0.070
-wealth nan / FY2018  288         0.132
+                        n  flagged_rate
+wealth Q3 / FY2023      2           NaN
+wealth Q4 / FY2021      4           NaN
+wealth Q1 / FY2022     11           NaN
+wealth Q1 / FY2021     15           NaN
+wealth Q4 / FY2018    199         0.070
+wealth none / FY2018  288         0.132
 13 of 28 groups suppressed
 ```
 
-Groups are a wealth quartile crossed with the fiscal year of first gift (`wealth nan` means no estimate on file). Counts are still shown for the suppressed rows so the reader knows why the rate is missing. If even the counts are sensitive in your setting, drop the `n` column from what you share. The same rule applies to any other breakdown: by gift officer, by region, by program.
+Groups are a wealth quartile crossed with the fiscal year of first gift (`wealth none` means no estimate on file). Counts are still shown for the suppressed rows so the reader knows why the rate is missing. If even the counts are sensitive in your setting, drop the `n` column from what you share. The same rule applies to any other breakdown: by gift officer, by region, by program.
 
 ### Drift
 

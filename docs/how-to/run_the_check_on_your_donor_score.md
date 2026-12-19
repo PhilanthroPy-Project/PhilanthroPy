@@ -82,6 +82,8 @@ philanthropy check --task lapse --source npsp --data opportunities.csv
 
 It does not take your existing score as input, so it is not a substitute for the five steps. See [Use the CLI](use_the_cli.md#check-the-model-against-the-simple-rule-on-your-own-file) for the options and output.
 
+To turn this check, the fairness ratio and a drift report into one page a board can sign off on, see [Write a model audit](write_a_model_audit.md).
+
 ## Tell us what you found
 
 If you run the check, we would like to hear what the gap was, even if it was zero. Open an [adopter issue](https://github.com/PhilanthroPy-Project/PhilanthroPy/issues/new?template=adopter.yml) or a [discussion](https://github.com/PhilanthroPy-Project/PhilanthroPy/discussions). You choose whether your organization is named.

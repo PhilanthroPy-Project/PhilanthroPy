@@ -32,6 +32,10 @@ that isn't real.
 See the [full Results pages](results/index.md) for the number behind every
 dot on this chart.
 
+## Try it on your own file
+
+No Python needed: [run the check in your browser](try/index.md). Your file is read by your browser and is not uploaded anywhere.
+
 ## Why you can trust it
 
 Every number on this site is regenerated from code in this repository, not

@@ -80,7 +80,7 @@ philanthropy check --task lapse --source civicrm --data gifts.csv
 
 ![The two commands above running on a synthetic CiviCRM export: features writes one row per donor, and check reports that the model is about the same as the months-since-last-gift rule, so use the rule](https://raw.githubusercontent.com/PhilanthroPy-Project/PhilanthroPy/main/docs/assets/cli_demo.gif)
 
-*Synthetic data from `make_donor_panel`; recorded with [`scripts/record_demo_gif.py`](scripts/record_demo_gif.py).* More commands, including training and scoring: [No Python? Use the CLI](#no-python-use-the-cli) and the [CLI guide](docs/how-to/use_the_cli.md).
+*Synthetic data from `make_donor_panel`; recorded with [`scripts/record_demo_gif.py`](scripts/record_demo_gif.py).* No install at all: [run `check` in your browser](https://PhilanthroPy-Project.github.io/PhilanthroPy/try/); your file never leaves your computer. More commands, including training and scoring: [No Python? Use the CLI](#no-python-use-the-cli) and the [CLI guide](docs/how-to/use_the_cli.md).
 
 ---
 

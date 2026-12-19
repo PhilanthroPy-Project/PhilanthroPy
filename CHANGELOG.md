@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Added
+- A "Try it in your browser" docs page (`docs/try/`) that runs the `check` verdict on a gift export entirely in the visitor's browser with Pyodide. The file is read with the File API and never uploaded. The page calls a private helper, `philanthropy._try.run_check_from_csv_text`, which prints the same lines as `philanthropy check` (the CLI's formatter is now shared as `_check_lines`). The page installs the wheel matching the docs build, so it works once a release containing the helper is on PyPI (closes #391).
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also
   reachable as `read_gifts(..., source="neon")` and `read_gift_rows`. It

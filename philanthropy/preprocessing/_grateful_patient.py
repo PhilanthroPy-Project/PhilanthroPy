@@ -141,10 +141,10 @@ class GratefulPatientFeaturizer(TransformerMixin, BaseEstimator):
 
     Donors absent from the encounter table receive zeros for all columns.
 
-    Encounter summaries retain only the latest discharge per donor after the
-    optional ``as_of`` cutoff. When used for gift timing, every gift is measured
-    against that discharge; ``as_of`` does not select the discharge nearest
-    each gift.
+    This class does not compute gift timing. ``last_discharge`` in
+    ``encounter_summary_`` is the donor's latest discharge after ``as_of``; for
+    per-gift timing keyed to the nearest prior discharge use
+    :class:`~philanthropy.preprocessing.EncounterTransformer`.
 
     Examples
     --------

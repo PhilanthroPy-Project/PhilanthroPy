@@ -86,8 +86,8 @@ times the synthetic figure, because a donor's lifetime total is a stickier,
 more identity-revealing signal in real heavy-tailed giving data than in the
 synthetic generator. Splitter choice also matters more than the synthetic run
 suggested: a random `StratifiedKFold` overstates a genuinely held-out final
-period by +0.107 AUC, an order of magnitude larger than the synthetic 0.014-
-0.030. The script's own docstring predicted both numbers would be *smaller*
+period by +0.107 AUC, an order of magnitude larger than the synthetic
+0.014-0.030. The script's own docstring predicted both numbers would be *smaller*
 than the synthetic figures; that prediction was wrong, and the disagreement is
 reported rather than revised.
 

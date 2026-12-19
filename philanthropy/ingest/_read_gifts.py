@@ -3,7 +3,7 @@ philanthropy.ingest._read_gifts
 ================================
 One call over the CiviCRM, Raiser's Edge, Blackbaud CRM, NPSP, Nonprofit
 Cloud, Bloomerang, DonorPerfect, Little Green Light, Ellucian CRM
-Advance and Neon CRM gift bridges.
+Advance, Neon CRM and Givebutter gift bridges.
 
 Each bridge module pairs its own ``read_<source>_...`` loader with a
 ``<source>_..._to_features`` aggregator, because each CRM's export needs its
@@ -66,6 +66,11 @@ from ._nonprofit_cloud import (
 )
 from ._npsp import _npsp_received_rows, npsp_opportunities_to_features, read_npsp_opportunities
 from ._raisers_edge import _raisers_edge_received_rows, raisers_edge_gifts_to_features, read_raisers_edge_gifts
+from ._givebutter import (
+    _givebutter_received_rows,
+    givebutter_transactions_to_features,
+    read_givebutter_transactions,
+)
 
 __all__ = ["GIFT_SOURCES", "read_gifts", "read_gift_rows"]
 
@@ -81,6 +86,7 @@ GIFT_SOURCES: Tuple[str, ...] = (
     "little_green_light",
     "ellucian_advance",
     "neon",
+    "givebutter",
 )
 
 # (reader, aggregator) pair per source.
@@ -101,6 +107,7 @@ _REGISTRY: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Callable
         ellucian_advance_gifts_to_features,
     ),
     "neon": (read_neon_donations, neon_donations_to_features),
+    "givebutter": (read_givebutter_transactions, givebutter_transactions_to_features),
 }
 
 
@@ -136,7 +143,8 @@ def read_gifts(
         ``exclude_record_types=`` for ``"donorperfect"``,
         ``exclude_gift_types=`` for ``"little_green_light"``,
         ``exclude_transaction_types=`` for ``"ellucian_advance"``,
-        ``exclude_donation_types=`` for ``"neon"``, or the
+        ``exclude_donation_types=`` for ``"neon"``,
+        ``include_statuses=`` for ``"givebutter"``, or the
         ``reference_date=`` every preset accepts.
 
     Returns
@@ -188,6 +196,7 @@ _ROW_FILTERS: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Optio
     "little_green_light": (read_little_green_light_gifts, _little_green_light_received_rows),
     "ellucian_advance": (read_ellucian_advance_gifts, _ellucian_advance_received_rows),
     "neon": (read_neon_donations, _neon_received_rows),
+    "givebutter": (read_givebutter_transactions, _givebutter_received_rows),
 }
 
 

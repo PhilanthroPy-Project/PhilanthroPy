@@ -662,3 +662,61 @@ RAISERS_EDGE = _Preset(
         "export."
     ),
 )
+
+def _givebutter_donor_key(df: pd.DataFrame) -> pd.DataFrame:
+    """Use ``Contact ID`` as the donor key, falling back to a normalised email.
+
+    Givebutter's export has no stable donor key on rows without a contact
+    record, so those rows are keyed by their ``Email`` (or ``Contact Email``)
+    stripped and lower-cased. One person with two emails is two donors.
+    """
+    if df.empty:
+        return df
+    keys = {c: _NON_ALNUM.sub("_", str(c).strip().lower()).strip("_") for c in df.columns}
+
+    def first(*names):
+        return next((c for c, k in keys.items() if k in names), None)
+
+    cid = first("contact_id")
+    email = first("email", "contact_email")
+    if cid is None and email is None:
+        return df
+    key = pd.Series(pd.NA, index=df.index, dtype="string")
+    if cid is not None:
+        ids = df[cid].astype("string").str.strip()
+        key = ids.mask(ids == "")
+    if email is not None:
+        mail = df[email].astype("string").str.strip().str.lower()
+        key = key.fillna(mail.mask(mail == ""))
+    df = df.drop(columns=[c for c in (cid,) if c is not None])
+    df["contact_id"] = key
+    return df
+
+
+# Givebutter header normalisation. Labels are from the "All Transactions"
+# export; the snake_case names are the REST API's Transaction fields.
+_GIVEBUTTER_ALIASES = {
+    "transaction_date_utc": "receive_date",
+    "transaction_date": "receive_date",
+    "transacted_at": "receive_date",
+    "status_friendly": "status",
+    "status": "status",
+}
+
+GIVEBUTTER = _Preset(
+    header_aliases=_GIVEBUTTER_ALIASES,
+    type_column='status',
+    mode='include',
+    missing_msg=(
+        "Givebutter transactions export is missing {missing}. Export the "
+        "'Contact ID' (or 'Email'), 'Transaction Date (UTC)' and 'Amount' "
+        "columns; got {got}."
+    ),
+    warn_msg=(
+        "Givebutter transactions export has no status column, so "
+        "include_statuses={types!r} could not be applied: authorized, "
+        "canceled and failed transactions (if any) are counted as money "
+        "received. Add the 'Status Friendly' column to the export."
+    ),
+    prep=_givebutter_donor_key,
+)

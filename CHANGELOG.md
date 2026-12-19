@@ -21,6 +21,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
 - Gift readers take `dayfirst=True` (`read_gifts`, `read_gift_rows`, every `*_to_features` and `civicrm_contributions_to_features`) and `philanthropy features`, `check` and `train` take `--dayfirst`, so a UK, Irish or Australian export reads `03/01/2025` as 3 January instead of 1 March. The slash-date warning flips with it: it fires on a second field above 12 under `dayfirst`, and now names the flag when it fires on a first field above 12 without it. Default behaviour is unchanged (refs #397, part 1).
+- `philanthropy.ingest.virtuous_gifts_to_features()` and `read_virtuous_gifts()`
+  add a Virtuous gift-export preset, also reachable as
+  `read_gifts(..., source="virtuous")` and `read_gift_rows`. It accepts the
+  CRM+ API names (`contactId`, `giftDate`, `amount`, `giftType`) and the
+  analytics `GIFTS` table names, and drops `Reversing Transaction` rows by
+  default. Virtuous keeps pledges and recurring schedules outside the gift
+  table, so there is no commitment row to double-count (closes #239).
 - New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
 ### Added
 - `philanthropy.visualisation.plot_score_explanation(explanation, row, ax=None)` draws one donor's rows from `explain_donor_scores` as a signed horizontal bar chart, ordered by rank (closes #345).

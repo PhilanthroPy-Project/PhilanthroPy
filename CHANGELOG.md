@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
+  from each gift's nearest discharge on or before the gift date, not from the
+  donor's single latest discharge. Fit freezes a sorted array of discharge dates
+  per donor (`discharge_dates_`, dates only, so saved bundles still carry no
+  encounter rows). Feature values change for donors with more than one
+  encounter; single-encounter donors are unchanged. A gift before any discharge
+  is `NaN`, as before (closes #384).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added

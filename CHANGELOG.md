@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Documentation
+- JOSS paper: trimmed to 1,728 words by `pandoc -t plain` (was 1,755, over the 1,750 limit) by tightening four sentences; no claims or citations removed.
 - `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
   version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.
 ### Fixed

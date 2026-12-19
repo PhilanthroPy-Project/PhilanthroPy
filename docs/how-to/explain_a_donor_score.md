@@ -37,6 +37,16 @@ print(reasons.head())
 
 `row` is the donor's index label in `today`, so the reasons join straight back to your prospect list.
 
+To see one donor's reasons as a chart (needs the `viz` extra), pass the result and that donor's `row` to `plot_score_explanation`. It draws the rows it is given, so raise `top_k` for more bars:
+
+```python
+from philanthropy.visualisation import plot_score_explanation
+
+plot_score_explanation(reasons, row=reasons["row"].iloc[0])
+```
+
+![Bar chart of the signals that moved one donor's score, blue for up and red for down](../assets/results/explain_donor_score.png)
+
 ## Choosing the method and the baseline
 
 * `method` is the name of any per-row scoring method: `predict_proba` (the default), `predict_affinity_score`, `predict_lapse_score`, `predict_retention_score`, `predict_intent_score`, `decision_function`, or `predict` on the regressors (`AskAmountRecommender`, `ShareOfWalletRegressor`, `FinancialForecastModel`). For per-class output it explains the positive class of a binary model and each donor's predicted stage for `MovesManagementClassifier`; pass `class_index` to pick a class yourself.

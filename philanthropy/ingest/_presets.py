@@ -662,3 +662,39 @@ RAISERS_EDGE = _Preset(
         "export."
     ),
 )
+
+# Virtuous header normalisation. Case and punctuation are already collapsed
+# ("GIFT_DATE_UTC" -> gift_date_utc, "giftDate" -> giftdate), so this maps the
+# residue onto the canonical names. Names come from the CRM+ API Gift object
+# and the analytics GIFTS table; Virtuous documents no in-app export labels.
+_VIRTUOUS_ALIASES = {
+    # Donor key: API contactId; warehouse CONTACT_KEY (the giving unit).
+    "contactid": "contact_id",
+    "contact_key": "contact_id",
+    # Date: API giftDate; warehouse GIFT_DATE_UTC.
+    "giftdate": "receive_date",
+    "gift_date_utc": "receive_date",
+    # Amount: API and warehouse both use amount / AMOUNT, already canonical.
+    # Gift type: API giftType; warehouse GIFT_TYPE (a numeric code there).
+    "gifttype": "gift_type",
+    # Currency: API currencyCode; warehouse CURRENCY_CODE.
+    "currencycode": "currency",
+    "currency_code": "currency",
+}
+
+VIRTUOUS = _Preset(
+    header_aliases=_VIRTUOUS_ALIASES,
+    type_column='gift_type',
+    mode='exclude',
+    missing_msg=(
+        "Virtuous gift export is missing {missing}. Export the "
+        "contact id, gift date and amount fields (API: contactId, "
+        "giftDate, amount); got {got}."
+    ),
+    warn_msg=(
+        "Virtuous gift export has no gift type column, so "
+        "exclude_gift_types={types!r} could not be applied: reversing "
+        "transactions (if any) are counted as gifts. Add the 'giftType' "
+        "field to the export."
+    ),
+)

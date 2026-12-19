@@ -55,6 +55,11 @@ Neon CRM: ``read_neon_donations`` loads a Neon donation export CSV;
 ``neon_donations_to_features`` aggregates it, dropping Pledge and Match
 Pledge rows first so pledged dollars are not counted before payment.
 
+Virtuous: ``read_virtuous_gifts`` loads a Virtuous gift export CSV;
+``virtuous_gifts_to_features`` aggregates it, dropping Reversing Transaction
+rows first. Virtuous stores pledges and recurring schedules outside the gift
+table, so a gift row is always money received.
+
 ``map_columns`` renames a user-supplied export's headers to the canonical
 names a bridge above expects, raising one error listing every column still
 missing after the rename.
@@ -133,6 +138,11 @@ from ._raisers_edge import (
     read_raisers_edge_gifts,
 )
 from ._read_gifts import GIFT_SOURCES, read_gift_rows, read_gifts
+from ._virtuous import (
+    DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES,
+    read_virtuous_gifts,
+    virtuous_gifts_to_features,
+)
 from ._upgrade_snapshots import build_leadership_snapshots
 from ._snapshots import build_snapshots
 
@@ -143,6 +153,7 @@ __all__ = [
     "DEFAULT_EXCLUDED_LGL_GIFT_TYPES",
     "DEFAULT_EXCLUDED_NEON_DONATION_TYPES",
     "DEFAULT_EXCLUDED_RECORD_TYPES",
+    "DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES",
     "DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES",
     "DEFAULT_INCLUDED_REVENUE_TYPES",
     "DEFAULT_INCLUDED_STAGES",
@@ -175,4 +186,6 @@ __all__ = [
     "read_nonprofit_cloud_gifts",
     "read_npsp_opportunities",
     "read_raisers_edge_gifts",
+    "read_virtuous_gifts",
+    "virtuous_gifts_to_features",
 ]

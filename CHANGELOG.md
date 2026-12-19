@@ -47,6 +47,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   default `score="absolute"` the largest gifts land inside it far less
   often on all four real files. It points to `score="log"`, whose width
   grows with the amount, as the main fix, and to `groups=` as a weaker one.
+- New explanation page, "Using AI chat tools with donor data safely": what
+  never to paste into a chat tool, which PhilanthroPy outputs carry no donor
+  rows (importance, group fairness with small groups suppressed, drift), a
+  worked de-identified brief prompt built from `explain_donor_scores`, and a
+  vendor question checklist (closes #400).
 
 ### Fixed
 - Ingest: `read_gift_rows(source="ellucian_advance")` no longer returns zero rows when dates carry a receipt number, and soft-credit-only Advance rows are no longer counted as $0 gifts.

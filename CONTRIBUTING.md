@@ -117,7 +117,8 @@ same branch; the PR updates itself.
 A reader PR gives one CRM's gift export its own bridge module, registers it so
 `read_gifts(..., source="<crm>")` finds it, and tests it. Work the steps below
 in order; each one is something a reviewer asked for on #312, #314 or #321.
-Copy the shape from `philanthropy/ingest/_raisers_edge.py` and
+Copy the shape from `philanthropy/ingest/_raisers_edge.py` (a preset entry plus
+a thin public wrapper) and
 `tests/test_raisers_edge.py` rather than inventing a new one.
 
 ### 1. Cite the vendor's own docs first
@@ -135,22 +136,30 @@ cited vocabulary produces a wrong total, not a wording preference.
 
 All in `philanthropy/ingest/_<crm>.py`:
 
-- **Header aliases.** A `_HEADER_ALIASES` dict mapping the export's own labels
-  onto the canonical `contact_id`, `receive_date` and `total_amount` names,
-  plus the type/status column (e.g. `gift_type`), applied by a local
-  `_canonical_<crm>()` that falls through to `_canonical` from `._civicrm`.
-  Cover every spelling the vendor documents for the same field: the desktop
-  export, the database columns and the API rarely agree.
+- **A preset.** One `_Preset(...)` entry in `philanthropy/ingest/_presets.py`
+  holds everything that differs between CRMs: the header alias table (the
+  export's own labels mapped onto the canonical `contact_id`, `receive_date`
+  and `total_amount` names, plus the type/status column), the type column,
+  whether the types are excluded or included, the `KeyError` message and the
+  missing-column warning text, and any export quirk (`prep` runs before
+  headers are renamed, `finish` runs on the surviving rows). Unknown headers
+  fall through to `_canonical` from `._civicrm`. Cover every spelling the
+  vendor documents for the same field: the desktop export, the database
+  columns and the API rarely agree. Do not write a new alias lookup, type key
+  or filter: the shared `_received_rows` in `_presets.py` does that.
 - **A `DEFAULT_...` constant.** `DEFAULT_EXCLUDED_...` or
   `DEFAULT_INCLUDED_...`, a tuple documented with `#:` comments and cited to
   the vendor docs, used as the default of the aggregator's filter parameter.
   `None` (or an empty sequence) disables the filter, so the parameter
   docstring says that explicitly.
-- **The private row filter.** `_<crm>_received_rows(...)` normalises headers,
-  raises `KeyError` naming the fields the export is missing, and applies the
-  filter. When the filter was requested but the export has no type/status
-  column it calls `warnings.warn(..., stacklevel=3)` instead of silently
-  summing commitments with the payments made against them.
+- **The thin row-filter wrapper.** `_<crm>_received_rows(...)` in the bridge
+  module keeps the public keyword name for the filter and only calls
+  `_received_rows(<PRESET>, rows, types)`. The shared function normalises
+  headers, raises `KeyError` naming the missing fields, applies the filter,
+  and, when the filter was requested but the export has no type/status
+  column, calls `warnings.warn(..., stacklevel=4)` instead of silently
+  summing commitments with the payments made against them. (Four, because the
+  warning is raised one frame deeper than the wrapper.)
 - **The typed empty frame.** `<crm>_..._to_features` returns
   `_empty_feature_frame()` from `._civicrm` when nothing survives the filter,
   so an all-pledge input yields the same columns and dtypes as a normal frame

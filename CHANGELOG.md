@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   The root cause is not yet known; this is the diagnostics step.
 
 ### Changed
+- JOSS paper: the Software design section now states the alternative rejected for each of its three constraints and why, and the conformance check count is re-measured.
 - The nine CRM gift readers in `philanthropy.ingest` now share one preset-driven
   implementation (`ingest/_presets.py`) instead of nine copies of the same
   header-alias, type-filter and missing-column logic. No behaviour change: public

@@ -72,6 +72,7 @@ def test_every_source_accepts_dayfirst(source):
         "ellucian_advance": {"Entity ID": "1", "Date": "03/01/2025", "Legal": "5", "Type": "Outright Gift"},
         "neon": {"Account ID": "1", "Donation Date": "03/01/2025", "Donation Amount": "5", "Donation Type": "Donation"},
         "virtuous": {"contactId": "1", "giftDate": "03/01/2025", "amount": "5", "giftType": "Cash"},
+        "givebutter": {"Contact ID": "1", "Transaction Date (UTC)": "03/01/2025", "Amount": "5", "Status Friendly": "succeeded"},
     }[source]
     feats = read_gifts([header], source=source, dayfirst=True)
     assert feats.iloc[0]["first_gift_date"] == pd.Timestamp("2025-01-03")

@@ -21,6 +21,7 @@ from philanthropy.ingest import (
     civicrm_contributions_to_features,
     donorperfect_gifts_to_features,
     ellucian_advance_gifts_to_features,
+    givebutter_transactions_to_features,
     little_green_light_gifts_to_features,
     neon_donations_to_features,
     nonprofit_cloud_gifts_to_features,
@@ -32,6 +33,7 @@ from philanthropy.ingest import (
     read_donorperfect_gifts,
     read_ellucian_advance_gifts,
     read_gifts,
+    read_givebutter_transactions,
     read_little_green_light_gifts,
     read_neon_donations,
     read_nonprofit_cloud_gifts,
@@ -177,6 +179,7 @@ def test_gift_sources_lists_every_preset():
         "little_green_light",
         "ellucian_advance",
         "neon",
+        "givebutter",
         "virtuous",
     }
 
@@ -357,6 +360,29 @@ def test_neon_kwarg_reaches_the_underlying_aggregator():
     assert float(unfiltered.loc["88", "total_gift_amount"]) == 1300.0
 
 
+def test_givebutter_path_matches_direct_call(tmp_path):
+    path = _write_csv(
+        tmp_path,
+        "Contact ID,Transaction Date (UTC),Amount,Status Friendly",
+        "7,2025-01-10,50.00,succeeded",
+        "7,2025-02-10,50.00,failed",
+    )
+    via_registry = read_gifts(path, source="givebutter")
+    direct = givebutter_transactions_to_features(read_givebutter_transactions(path))
+    pd.testing.assert_frame_equal(via_registry, direct)
+
+
+def test_givebutter_kwarg_reaches_the_underlying_aggregator():
+    rows = [
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-01-10",
+         "Amount": "50.00", "Status Friendly": "succeeded"},
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-02-10",
+         "Amount": "50.00", "Status Friendly": "failed"},
+    ]
+    default = read_gifts(rows, source="givebutter")
+    assert float(default.loc["7", "total_gift_amount"]) == 50.0
+    unfiltered = read_gifts(rows, source="givebutter", include_statuses=None)
+    assert float(unfiltered.loc["7", "total_gift_amount"]) == 100.0
 def test_virtuous_path_matches_direct_call(tmp_path):
     path = _write_csv(
         tmp_path,

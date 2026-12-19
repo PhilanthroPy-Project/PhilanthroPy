@@ -126,6 +126,34 @@ so treat them as a starting point, not exact click-by-click instructions.
     path instead of a list of rows: `read_gifts("gifts.csv",
     source="donorperfect")`.
 
+=== "Givebutter"
+
+    Export **Transactions > Export > All Transactions** as CSV. Use "All
+    Transactions", not the item-breakdown variant.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Contact ID` (else `Email`) | `contact_id` | required. A row with no contact id is keyed by its lower-cased email, so one person with two emails counts as two donors |
+    | `Transaction Date (UTC)` | `receive_date` | required |
+    | `Amount` | `total_amount` | required. The gross amount the donor gave; `Fee` and `Donated` (after fees) are not read |
+    | `Status Friendly` | filtered via `include_statuses` | only `succeeded` counts by default; `authorized`, `canceled` and `failed` are dropped |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    rows = [
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-01-10",
+         "Amount": "50.00", "Status Friendly": "succeeded"},
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-02-10",
+         "Amount": "50.00", "Status Friendly": "failed"},
+    ]
+    features = read_gifts(rows, source="givebutter")
+    print(features.loc["7", "total_gift_amount"])  # 50.0: the failed charge is excluded
+    ```
+
+    Refunds are not subtracted: the export documents only a `Refund Date
+    (UTC)` column, not how a refunded row's status or amount reads.
+
 === "CiviCRM"
 
     Export a contribution search result (**Search > Find Contributions**,

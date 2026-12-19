@@ -118,7 +118,7 @@ declared dependency floors on the oldest supported Python, a packaging check
 
 Public estimators are also exercised by `sklearn.utils.estimator_checks`, a
 third-party conformance suite rather than tests written by the same author: 20
-configured instances, 1016 checks. Four classes are row-reducing or require a
+configured instances, 1017 checks. Four classes are row-reducing or require a
 constructor argument, so they cannot run the generated battery bare
 (`RFMTransformer`, `MatchingGiftFeaturizer`, `EncounterTransformer`,
 `GratefulPatientFeaturizer`); each has hand-written equivalent coverage and a

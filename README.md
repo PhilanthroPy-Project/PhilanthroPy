@@ -398,7 +398,7 @@ installs at the declared dependency floors on Python 3.10, builds the
 distributions and checks their metadata with `twine`, and verifies the package
 imports without a plotting stack installed. Public estimators are exercised by
 a `parametrize_with_checks` battery over
-`sklearn.utils.estimator_checks`: 20 configured instances, 1016 checks passing
+`sklearn.utils.estimator_checks`: 20 configured instances, 1017 checks passing
 on scikit-learn 1.8.0. Four classes are covered by hand-written equivalents
 instead, each with a recorded reason (`RFMTransformer` is row-reducing;
 `MatchingGiftFeaturizer`, `EncounterTransformer` and `GratefulPatientFeaturizer`

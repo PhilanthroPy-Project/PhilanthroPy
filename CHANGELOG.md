@@ -5,7 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Documentation
+- `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
+  version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.
+### Fixed
+- CI: the macOS test job was cancelled at about 15 minutes with no logs (#366).
+  The test job now has `timeout-minutes: 25`, pytest dumps all thread tracebacks
+  when a test runs past 300 s (`faulthandler_timeout`), and the coverage step
+  prints the 15 slowest tests, so a hang leaves a traceback instead of nothing.
+  The root cause is not yet known; this is the diagnostics step.
+
 ### Changed
+- JOSS paper: the Software design section now states the alternative rejected for each of its three constraints and why, and the conformance check count is re-measured.
 - The nine CRM gift readers in `philanthropy.ingest` now share one preset-driven
   implementation (`ingest/_presets.py`) instead of nine copies of the same
   header-alias, type-filter and missing-column logic. No behaviour change: public
@@ -21,6 +32,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
 - Gift readers take `dayfirst=True` (`read_gifts`, `read_gift_rows`, every `*_to_features` and `civicrm_contributions_to_features`) and `philanthropy features`, `check` and `train` take `--dayfirst`, so a UK, Irish or Australian export reads `03/01/2025` as 3 January instead of 1 March. The slash-date warning flips with it: it fires on a second field above 12 under `dayfirst`, and now names the flag when it fires on a first field above 12 without it. Default behaviour is unchanged (refs #397, part 1).
+- `philanthropy.ingest.givebutter_transactions_to_features()` and
+  `read_givebutter_transactions()` add a Givebutter "All Transactions" export
+  preset, also reachable as `read_gifts(..., source="givebutter")` and
+  `read_gift_rows`. It keeps `succeeded` rows by default (dropping `authorized`,
+  `canceled` and `failed`), reads the gross `Amount` rather than `Donated`, and
+  keys donors by `Contact ID` with a lower-cased email fallback (refs #392).
 - `philanthropy.ingest.virtuous_gifts_to_features()` and `read_virtuous_gifts()`
   add a Virtuous gift-export preset, also reachable as
   `read_gifts(..., source="virtuous")` and `read_gift_rows`. It accepts the

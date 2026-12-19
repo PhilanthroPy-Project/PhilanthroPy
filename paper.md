@@ -205,8 +205,9 @@ violated them was rejected rather than merged. The author made every core design
 decision, and reviewed, edited, and validated all AI-assisted output, including
 every claim and citation in this paper.
 
-Within those constraints, generative AI assistance (Anthropic Claude, used
-through Claude Code in an agentic workflow rather than line completion alone)
+Within those constraints, generative AI assistance (Anthropic Claude
+Sonnet 5, Claude Sonnet 5.5 and Claude Opus 5.5, used through Claude Code in an
+agentic workflow rather than line completion alone)
 was used during development across implementation, tests, documentation, and the
 drafting of this paper. No numeric split between authored and AI-assisted output
 is offered, because the author has not measured one and declines to estimate it;

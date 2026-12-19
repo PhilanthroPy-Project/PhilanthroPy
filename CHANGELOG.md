@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
 ### Added
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also

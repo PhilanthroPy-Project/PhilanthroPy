@@ -13,6 +13,7 @@ How-to guides are task recipes. Each one solves a specific problem and assumes y
 * [Ingest CiviCRM Contributions](ingest_civicrm_contributions.md)
 * [Handle Missing Wealth Data](handle_missing_wealth_data.md)
 * [Build Grateful Patient Features](build_grateful_patient_features.md)
+* [Build Alumni Engagement Features](build_alumni_engagement_features.md)
 * [Estimate Donor Lifetime Value](estimate_donor_lifetime_value.md)
 * [Recommend Ask Amounts](recommend_ask_amounts.md)
 * [Score Matching-Gift Eligibility](score_matching_gift_eligibility.md)

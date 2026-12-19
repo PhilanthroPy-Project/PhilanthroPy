@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+- New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added

@@ -381,7 +381,10 @@ def _cmd_features(args: argparse.Namespace) -> None:
         out.to_csv(sys.stdout, index=False)
 
 
-def _cmd_check(args: argparse.Namespace) -> None:
+def _check_lines(args: argparse.Namespace) -> List[str]:
+    """The lines ``check`` prints. Shared with the browser page's helper
+    (``philanthropy._try``) so the two cannot word the verdict differently.
+    """
     from .model_selection import compare_to_rule
 
     gifts = _read_raw_gifts(args.source, args.data)
@@ -394,21 +397,30 @@ def _cmd_check(args: argparse.Namespace) -> None:
         band=tuple(args.band),
         random_state=args.random_state,
     )
-    print(f"verdict: {r['verdict']}")
-    print(f"use: {'the model' if r['method'] == 'model' else 'the rule'}")
+    lines = [
+        f"verdict: {r['verdict']}",
+        f"use: {'the model' if r['method'] == 'model' else 'the rule'}",
+    ]
     if r["rule"] is None:  # can't test: nothing was scored
-        return
-    print(f"rule: {r['rule']} (best of {r['n_rules_tried']})")
-    print(f"test fiscal year: {r['test_fiscal_year']} "
-          f"({r['n_train']} training rows, {r['n_test']} test rows)")
+        return lines
+    lines.append(f"rule: {r['rule']} (best of {r['n_rules_tried']})")
+    lines.append(f"test fiscal year: {r['test_fiscal_year']} "
+                 f"({r['n_train']} training rows, {r['n_test']} test rows)")
 
     def num(v: Optional[float]) -> str:
         return "not fit" if v is None else f"{v:.3f}"
 
-    print(f"{r['metric']}: model {num(r['model_value'])}, rule {num(r['rule_value'])}")
+    lines.append(f"{r['metric']}: model {num(r['model_value'])}, "
+                 f"rule {num(r['rule_value'])}")
     ci = r["difference_ci"]
-    print("model - rule, 95% interval: "
-          + ("none" if ci is None else f"{ci[0]:.3f} to {ci[1]:.3f}"))
+    lines.append("model - rule, 95% interval: "
+                 + ("none" if ci is None else f"{ci[0]:.3f} to {ci[1]:.3f}"))
+    return lines
+
+
+def _cmd_check(args: argparse.Namespace) -> None:
+    for line in _check_lines(args):
+        print(line)
 
 
 def _build_parser() -> argparse.ArgumentParser:

@@ -147,3 +147,5 @@ print(importance)
 ```
 
 See [Compliance considerations](../explanation/compliance_considerations.md) before this reaches production.
+
+To put this result next to the beats-the-rule, drift and calibration checks on one page for a board, see [Write a model audit](write_a_model_audit.md).

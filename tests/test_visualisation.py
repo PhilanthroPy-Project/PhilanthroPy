@@ -20,7 +20,11 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from philanthropy.visualisation import plot_affinity_distribution, plot_retention_waterfall
+from philanthropy.visualisation import (
+    plot_affinity_distribution,
+    plot_retention_waterfall,
+    plot_score_explanation,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -128,3 +132,36 @@ def test_waterfall_scales_to_large_files():
     assert [p.get_height() for p in ax.patches] == [
         100000, 50000, -20000, 10000, 140000
     ]
+
+
+# ---------------------------------------------------------------------------
+# plot_score_explanation
+# ---------------------------------------------------------------------------
+
+def _explanation():
+    import pandas as pd
+    return pd.DataFrame({
+        "row": ["a", "a", "a", "b"],
+        "rank": [2, 1, 3, 1],
+        "feature": ["gifts", "wealth", "events", "gifts"],
+        "contribution": [-0.1, 0.4, 0.05, 0.2],
+    })
+
+
+def test_score_explanation_bars_ordered_by_rank_and_signed():
+    ax = plot_score_explanation(_explanation(), "a")
+    assert len(ax.patches) == 3
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["wealth", "gifts", "events"]
+    assert [p.get_width() for p in ax.patches] == pytest.approx([0.4, -0.1, 0.05])
+    assert ax.yaxis_inverted()
+
+
+def test_score_explanation_only_requested_row_and_uses_given_ax():
+    _, ax0 = plt.subplots()
+    ax = plot_score_explanation(_explanation(), "b", ax=ax0)
+    assert ax is ax0 and len(ax.patches) == 1
+
+
+def test_score_explanation_unknown_row_raises():
+    with pytest.raises(ValueError, match="'zzz'"):
+        plot_score_explanation(_explanation(), "zzz")

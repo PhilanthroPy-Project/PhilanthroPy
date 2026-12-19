@@ -22,6 +22,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Added
 - Gift readers take `dayfirst=True` (`read_gifts`, `read_gift_rows`, every `*_to_features` and `civicrm_contributions_to_features`) and `philanthropy features`, `check` and `train` take `--dayfirst`, so a UK, Irish or Australian export reads `03/01/2025` as 3 January instead of 1 March. The slash-date warning flips with it: it fires on a second field above 12 under `dayfirst`, and now names the flag when it fires on a first field above 12 without it. Default behaviour is unchanged (refs #397, part 1).
 - New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
+### Added
+- `philanthropy.visualisation.plot_score_explanation(explanation, row, ax=None)` draws one donor's rows from `explain_donor_scores` as a signed horizontal bar chart, ordered by rank (closes #345).
+- `philanthropy.ingest.engagement_mode_features()` counts a long activity log by CASE alumni-engagement mode (philanthropic, volunteer, experiential, communication) from a required `mode_map`, with an `as_of` cutoff, a `window_years` lookback, and `n_modes_engaged` / `engaged` columns. New how-to page, "Build alumni engagement features" (closes #394).
 
 ## [0.11.0] - 2026-12-19
 

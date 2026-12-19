@@ -142,6 +142,7 @@ nav:
     - how-to/ingest_civicrm_contributions.md
     - how-to/handle_missing_wealth_data.md
     - how-to/build_grateful_patient_features.md
+    - how-to/build_alumni_engagement_features.md
     - how-to/estimate_donor_lifetime_value.md
     - how-to/recommend_ask_amounts.md
     - how-to/score_matching_gift_eligibility.md

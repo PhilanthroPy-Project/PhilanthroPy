@@ -4,6 +4,8 @@ site_url: https://PhilanthroPy-Project.github.io/PhilanthroPy/
 repo_url: https://github.com/PhilanthroPy-Project/PhilanthroPy
 repo_name: PhilanthroPy-Project/PhilanthroPy
 edit_uri: edit/main/docs/
+hooks:
+  - scripts/mkdocs_hooks.py
 # Included into results/index.md by pymdownx.snippets; not a page of its own.
 exclude_docs: |
   results/_verdicts/
@@ -120,6 +122,7 @@ nav:
     - results/planned_giving.md
     - results/who_to_mail.md
   - Start Here: start_here.md
+  - Try it in your browser: try/index.md
   - Tutorials:
     - tutorials/index.md
     - tutorials/building_your_first_model.md

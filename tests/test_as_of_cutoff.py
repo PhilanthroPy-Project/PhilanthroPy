@@ -46,23 +46,27 @@ def test_cutoff_excludes_post_decision_encounters():
     assert t.encounter_summary_.loc[2, "encounter_count"] == 1
 
 
-def test_nearest_prior_discharge_survives_a_later_encounter():
+def test_cutoff_changes_the_feature_not_just_the_summary():
     # The point of the parameter: the feature a model actually sees moves.
     leaky_t = EncounterTransformer(encounter_df=ENCOUNTERS).fit(GIFTS)
     honest_t = EncounterTransformer(encounter_df=ENCOUNTERS, as_of=CUTOFF).fit(GIFTS)
-    col = list(leaky_t.get_feature_names_out()).index("days_since_last_discharge")
+    names = list(leaky_t.get_feature_names_out())
+    days = names.index("days_since_last_discharge")
+    freq = names.index("encounter_frequency_score")
 
     leaky = leaky_t.transform(GIFTS)
     honest = honest_t.transform(GIFTS)
 
-    # Donor 1 (row 0). Gift timing is keyed to the nearest discharge on or
-    # before each gift, so the 2024 encounter no longer destroys the 2021
-    # recency feature: both fits see the real 731-day gap.
-    assert leaky[0, col] == pytest.approx(731.0)
-    assert honest[0, col] == pytest.approx(731.0)
+    # Donor 1 (row 0). Each gift is measured from its nearest prior discharge,
+    # so the 2024 encounter no longer destroys the 2021 recency (731 days either
+    # way), but the post-cutoff row still inflates the encounter count.
+    assert leaky[0, days] == pytest.approx(731.0)
+    assert honest[0, days] == pytest.approx(731.0)
+    assert leaky[0, freq] > honest[0, freq]
 
     # Donor 2 has no post-cutoff encounter, so nothing about them moves.
-    assert leaky[1, col] == honest[1, col]
+    assert leaky[1, days] == honest[1, days]
+    assert leaky[1, freq] == honest[1, freq]
 
 
 def test_boundary_is_inclusive():

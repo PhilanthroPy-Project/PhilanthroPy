@@ -170,6 +170,10 @@ scores <- model$predict_affinity_score(X)   # 0-100 affinity scores
 > (`n_samples`, `random_state`, ...). Write `1000L`, not `1000`, or the call
 > dies inside sklearn's parameter validation with a confusing type error.
 
+For the full path from R (read a CRM export, check the model against the rule,
+score, explain, and get `data.frame`s back), see
+[Use PhilanthroPy from R](https://philanthropy-project.github.io/PhilanthroPy/how-to/use_from_r/).
+
 ### No Python? Use the CLI
 
 `pip install philanthropy` also puts a `philanthropy` command on your PATH. Gift export in, scored CSV out, no Python file to write.

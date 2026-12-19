@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [0.11.0] - 2026-12-19
 
 ### Added
+- New how-to page, "Use PhilanthroPy from R": reads a gift export, checks the
+  model against the rule, fits, scores and explains from `reticulate`, and
+  shows the CLI route with `system2`. Every snippet was run, and the page
+  covers the `L` suffix, factor-column and row-name traps (closes #398).
 - A "Try it in your browser" docs page (`docs/try/`) that runs the `check` verdict on a gift export entirely in the visitor's browser with Pyodide. The file is read with the File API and never uploaded. The page calls a private helper, `philanthropy._try.run_check_from_csv_text`, which prints the same lines as `philanthropy check` (the CLI's formatter is now shared as `_check_lines`). The page installs the wheel matching the docs build, so it works once a release containing the helper is on PyPI (closes #391).
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also

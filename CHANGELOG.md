@@ -22,6 +22,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   duplicate column names (closes #344).
 
 ### Documentation
+- New how-to, "Write a model audit": runs the beats-the-rule, fairness and
+  drift checks on `make_donor_panel(random_state=0)` and gives a fill-in
+  one-page audit template for boards and compliance reviewers. Linked from
+  the how-to index and the fairness and score-check how-tos.
 - `paper.md`: Research impact statement now reports the first third-party
   deployment and the practitioner article that links the preprint; the
   contributor count (56 merged pull requests from 20 contributors) and the

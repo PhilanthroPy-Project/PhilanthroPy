@@ -474,6 +474,19 @@ def _to_datetime(series: pd.Series, dayfirst: bool = False) -> pd.Series:
                 ),
                 stacklevel=2,
             )
+    if dayfirst and (
+        pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)
+    ):
+        # Some pandas versions read 2025-01-03 as March 1 under dayfirst=True;
+        # a year-first date is unambiguous, so parse those rows month-first.
+        iso = series.astype("string").str.match(r"^\s*\d{4}-").fillna(False).astype(bool)
+        ts = pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns, UTC]")
+        for mask, first in ((iso, False), (~iso, True)):
+            if mask.any():
+                ts[mask] = pd.to_datetime(
+                    series[mask], format="mixed", dayfirst=first, errors="coerce", utc=True
+                )
+        return ts.dt.tz_localize(None)
     ts = pd.to_datetime(series, format="mixed", dayfirst=dayfirst, errors="coerce", utc=True)
     return ts.dt.tz_localize(None)
 

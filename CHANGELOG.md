@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Documentation
 - JOSS paper: cite the author's audit of quantile-to-index conversion in conformal-prediction libraries (arXiv:2611.23329) where `conformal_pvalue` is described, since it counts the rank directly instead of going through a quantile function.
+- JOSS paper: two "order of magnitude" comparisons overstated the measured ratios. The synthetic splitter gap (0.016 AUC) is about an eighth of the feature-timing inflation (0.126), and the real-data random-split overstatement (+0.107) is about four to eight times the synthetic 0.014-0.030; the paper now says so. No numbers changed.
 - JOSS paper: trimmed to 1,728 words by `pandoc -t plain` (was 1,755, over the 1,750 limit) by tightening four sentences; no claims or citations removed.
 - `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
   version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.

@@ -72,7 +72,7 @@ five seeds, that distinction dominates every other design choice measured
 rather than as of each decision point inflates walk-forward cross-validated
 ROC-AUC from 0.625 to 0.750, an inflation of **+0.126 AUC**. Choosing a random
 `StratifiedKFold` over a walk-forward split, the mistake the folklore warns
-about, costs an order of magnitude less: both understate a genuinely held-out
+about, costs roughly an eighth as much: both understate a genuinely held-out
 final year, by 0.030 and 0.014 respectively. PhilanthroPy's response is an
 `as_of` parameter on the transformers that consume auxiliary tables, which
 drops rows observed after a stated cutoff before any aggregation runs.
@@ -86,7 +86,7 @@ times the synthetic figure, because a donor's lifetime total is a stickier,
 more identity-revealing signal in real heavy-tailed giving data than in the
 synthetic generator. Splitter choice also matters more than the synthetic run
 suggested: a random `StratifiedKFold` overstates a genuinely held-out final
-period by +0.107 AUC, an order of magnitude larger than the synthetic
+period by +0.107 AUC, roughly four to eight times the synthetic
 0.014-0.030. The script's own docstring predicted both numbers would be *smaller*
 than the synthetic figures; that prediction was wrong, and the disagreement is
 reported rather than revised.

@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Documentation
+- `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
+  version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.
 ### Fixed
 - CI: the macOS test job was cancelled at about 15 minutes with no logs (#366).
   The test job now has `timeout-minutes: 25`, pytest dumps all thread tracebacks

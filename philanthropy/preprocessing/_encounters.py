@@ -153,8 +153,9 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
     temporal features:
 
     ``days_since_last_discharge``
-        Days between the donor's **most recent** discharge date (observed at
-        :meth:`fit` time) and the ``gift_date`` in ``X``. ``float64``, not an
+        Days between the donor's **nearest discharge on or before the gift**
+        (chosen from the discharge dates frozen at :meth:`fit` time) and the
+        ``gift_date`` in ``X``. ``float64``, not an
         integer: the column has to carry ``NaN`` for donors absent from the
         encounter table and, when ``allow_negative_days=False``, for gifts dated
         before discharge. Do not cast it to an integer type, because that
@@ -192,12 +193,12 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
         Column name present in **both** ``encounter_df`` and ``X`` used to
         join the two tables.  This column is dropped from the output.
 
-        The join keys on the donor's **latest** discharge, so a donor with a
-        later encounter than the gift being scored is measured against that
-        later encounter (bounded by ``as_of``, and coerced to ``NaN`` unless
-        ``allow_negative_days``). Per-gift index-encounter keying is not
-        implemented: it would require the raw encounter rows at transform time,
-        which is exactly what ``__getstate__`` keeps out of saved bundles.
+        Each gift is measured against the donor's nearest discharge on or before
+        the gift date, so repeat patients are not measured from a later stay.
+        Only the sorted discharge dates are frozen at fit, never the raw
+        encounter rows, which ``__getstate__`` keeps out of saved bundles. A
+        gift with no prior discharge is ``NaN`` (or, with
+        ``allow_negative_days``, measured from the donor's first discharge).
     allow_negative_days : bool, default=False
         If ``False`` (recommended), ``days_since_last_discharge`` values
         below zero are coerced to ``NaN``, indicating that the gift predates
@@ -229,6 +230,9 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
         Per-donor summary table (indexed by ``merge_key``) with columns
         ``last_discharge`` (Timestamp) and ``encounter_count`` (int), computed
         at :meth:`fit` time.
+    discharge_dates_ : dict
+        Maps each donor key to a sorted ``datetime64[ns]`` array of that donor's
+        discharge dates (after ``as_of``), frozen at :meth:`fit` time.
     dropped_cols_ : list of str
         Names of the columns that were removed from ``X`` during the last
         :meth:`transform` call for audit/logging purposes.
@@ -246,9 +250,8 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
 
     Notes
     -----
-    Encounter summaries retain only the latest discharge per donor after the
-    optional ``as_of`` cutoff. Every gift is measured against that discharge;
-    ``as_of`` does not select the discharge nearest each gift.
+    ``discharge_dates_`` holds each donor's sorted discharge dates after the
+    optional ``as_of`` cutoff; ``transform`` picks the nearest prior one per gift.
 
     Examples
     --------
@@ -519,6 +522,12 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
             last_discharge=(self.discharge_col, "max"),
             encounter_count=(self.discharge_col, "count"),
         )
+        # Dates only, no other encounter columns: transform picks each gift's
+        # nearest prior discharge from these, so no raw rows are needed after fit.
+        self.discharge_dates_ = {
+            key: np.sort(grp.to_numpy(dtype="datetime64[ns]"))
+            for key, grp in enc.groupby(self.merge_key)[self.discharge_col]
+        }
 
         if self.allow_negative_days:
             warnings.warn(
@@ -547,7 +556,7 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
             Enriched array with two new columns:
 
             * ``days_since_last_discharge``: ``float64`` days elapsed between
-              the donor's latest discharge and the gift date.  ``NaN`` for
+              the gift's nearest prior discharge and the gift date.  ``NaN`` for
               donors absent from the encounter table or (when
               ``allow_negative_days=False``) for gifts dated before discharge.
             * ``encounter_frequency_score``: ``log1p`` of the donor's encounter
@@ -588,15 +597,27 @@ class EncounterTransformer(TransformerMixin, BaseEstimator):
             how="left",
         )
 
-        # --- days_since_last_discharge ---
-        days_delta = (
-            X_out[self.gift_date_col] - X_out["last_discharge"]
-        ).dt.days.astype("float64")
+        # --- days_since_last_discharge: nearest discharge on or before each gift ---
+        gift_ns = X_out[self.gift_date_col].to_numpy(dtype="datetime64[ns]")
+        lookup: dict[Any, Any] = self.discharge_dates_
+        days_arr = np.full(len(X_out), np.nan)
+        for key, idx in X_out.groupby(self.merge_key).indices.items():
+            dates = lookup.get(key)
+            if dates is None:
+                continue
+            gifts = gift_ns[idx]
+            pos = np.searchsorted(dates, gifts, side="right")
+            has_prior = pos > 0
+            chosen = dates[np.maximum(pos - 1, 0)]
+            if self.allow_negative_days:
+                # no prior discharge: measure from the first upcoming one
+                chosen = np.where(has_prior, chosen, dates[0])
+            delta = pd.Series(gifts - chosen).dt.days.astype("float64").to_numpy()
+            if not self.allow_negative_days:
+                delta = np.where(has_prior, delta, np.nan)
+            days_arr[idx] = delta
 
-        if not self.allow_negative_days:
-            days_delta = days_delta.where(days_delta >= 0, other=np.nan)
-
-        X_out["days_since_last_discharge"] = days_delta
+        X_out["days_since_last_discharge"] = days_arr
 
         # --- encounter_frequency_score: log1p-scaled count ---
         X_out["encounter_frequency_score"] = np.log1p(

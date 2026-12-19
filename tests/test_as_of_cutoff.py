@@ -8,7 +8,6 @@ exactly the donors it should be strongest for.
 
 import warnings
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -47,7 +46,7 @@ def test_cutoff_excludes_post_decision_encounters():
     assert t.encounter_summary_.loc[2, "encounter_count"] == 1
 
 
-def test_cutoff_changes_the_feature_not_just_the_summary():
+def test_nearest_prior_discharge_survives_a_later_encounter():
     # The point of the parameter: the feature a model actually sees moves.
     leaky_t = EncounterTransformer(encounter_df=ENCOUNTERS).fit(GIFTS)
     honest_t = EncounterTransformer(encounter_df=ENCOUNTERS, as_of=CUTOFF).fit(GIFTS)
@@ -56,11 +55,10 @@ def test_cutoff_changes_the_feature_not_just_the_summary():
     leaky = leaky_t.transform(GIFTS)
     honest = honest_t.transform(GIFTS)
 
-    # Donor 1 (row 0). Under the leaky default the all-time max discharge is the
-    # 2024 encounter, which post-dates the 2021 gift, so the recency feature is
-    # negative and coerced to NaN: destroyed for the donor it should be
-    # strongest for. With the cutoff it is the real 731-day gap.
-    assert np.isnan(leaky[0, col])
+    # Donor 1 (row 0). Gift timing is keyed to the nearest discharge on or
+    # before each gift, so the 2024 encounter no longer destroys the 2021
+    # recency feature: both fits see the real 731-day gap.
+    assert leaky[0, col] == pytest.approx(731.0)
     assert honest[0, col] == pytest.approx(731.0)
 
     # Donor 2 has no post-cutoff encounter, so nothing about them moves.

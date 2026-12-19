@@ -11,6 +11,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   header-alias, type-filter and missing-column logic. No behaviour change: public
   names, signatures and docstrings are untouched. A new reader is now a preset
   entry plus a thin wrapper; the CONTRIBUTING checklist says so (#383).
+- **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
+  from each gift's nearest discharge on or before the gift date, not from the
+  donor's single latest discharge. Fit freezes a sorted array of discharge dates
+  per donor (`discharge_dates_`, dates only, so saved bundles still carry no
+  encounter rows). Feature values change for donors with more than one
+  encounter; single-encounter donors are unchanged. A gift before any discharge
+  is `NaN`, as before (closes #384).
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
 - New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).

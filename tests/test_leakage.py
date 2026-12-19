@@ -413,11 +413,11 @@ class TestTemporalLeakagePrevention:
         t.fit(train_gift_df)
         
         out = t.transform(train_gift_df)
-        # donor 1 first gift is "2022-09-01", discharge is "2025-01-01". 
-        # so it's a negative day -> NaN since allow_negative_days=False
+        # donor 1's gift is 2022-09-01: measured from the nearest prior
+        # discharge (2022-01-10), never from the 2025-01-01 one.
         donor1_mask = train_gift_df["donor_id"] == 1
         days = out.loc[donor1_mask, "days_since_last_discharge"]
-        assert days.isna().all()
+        assert days.tolist() == [234.0]
 
 
 class TestFiscalYearNoLeakage:

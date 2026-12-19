@@ -21,6 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
 - New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
+- `philanthropy.ingest.engagement_mode_features()` counts a long activity log by CASE alumni-engagement mode (philanthropic, volunteer, experiential, communication) from a required `mode_map`, with an `as_of` cutoff, a `window_years` lookback, and `n_modes_engaged` / `engaged` columns. New how-to page, "Build alumni engagement features" (closes #394).
 
 ## [0.11.0] - 2026-12-19
 

@@ -31,6 +31,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   is `NaN`, as before (closes #384).
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
+- `philanthropy.ingest.givebutter_transactions_to_features()` and
+  `read_givebutter_transactions()` add a Givebutter "All Transactions" export
+  preset, also reachable as `read_gifts(..., source="givebutter")` and
+  `read_gift_rows`. It keeps `succeeded` rows by default (dropping `authorized`,
+  `canceled` and `failed`), reads the gross `Amount` rather than `Donated`, and
+  keys donors by `Contact ID` with a lower-cased email fallback (refs #392).
 - `philanthropy.ingest.virtuous_gifts_to_features()` and `read_virtuous_gifts()`
   add a Virtuous gift-export preset, also reachable as
   `read_gifts(..., source="virtuous")` and `read_gift_rows`. It accepts the

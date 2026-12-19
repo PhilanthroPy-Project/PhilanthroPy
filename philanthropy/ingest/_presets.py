@@ -674,7 +674,7 @@ def _givebutter_donor_key(df: pd.DataFrame) -> pd.DataFrame:
         return df
     keys = {c: _NON_ALNUM.sub("_", str(c).strip().lower()).strip("_") for c in df.columns}
 
-    def first(*names):
+    def first(*names: str) -> Any:
         return next((c for c, k in keys.items() if k in names), None)
 
     cid = first("contact_id")

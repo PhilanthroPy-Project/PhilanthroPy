@@ -25,6 +25,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   training 1st-99th percentile, and categories the model never saw. Date
   columns are skipped. It only reports; the one error it raises is for
   duplicate column names (closes #344).
+- `philanthropy report` writes a one-page, self-contained HTML call list: the
+  top donors with a High / Medium / Low band by decile, plain-English reasons
+  taken from `explain_donor_scores`, an always-shown trust note, and an
+  optional drift warning with `--training` and donor names with `--names`.
+  Standard library only, no JavaScript. New how-to, "Make a call list
+  report" (closes #393).
 
 ### Documentation
 - New how-to, "Write a model audit": runs the beats-the-rule, fairness and

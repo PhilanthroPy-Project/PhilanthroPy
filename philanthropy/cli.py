@@ -2,7 +2,7 @@
 philanthropy.cli
 ================
 A CSV-in / CSV-out command line for analysts who aren't primarily Python
-engineers. Five subcommands:
+engineers. Subcommands:
 
     philanthropy features --source raisers_edge --data gifts.csv --out features.csv
     philanthropy train    --data features.csv --target is_major_donor \\
@@ -10,6 +10,7 @@ engineers. Five subcommands:
     philanthropy score    --model model.joblib --data prospects.csv --out scores.csv
     philanthropy validate --model model.joblib --data holdout.csv --target is_major_donor
     philanthropy check    --task lapse --source npsp --data gifts.csv
+    philanthropy report   --model model.joblib --data features.csv --out report.html
 
 `features` rolls a raw CRM gift export up into the donor-level table the models
 consume, so the path from an export to a scored CSV needs no Python. It does not
@@ -29,6 +30,8 @@ scored CSV, not a saved model bundle.
 `check` runs `philanthropy.model_selection.compare_to_rule` on a raw gift
 export: it tests the model against fixed simple rules on the file's own last
 complete fiscal year and prints the verdict and which list to use.
+`report` writes the top donors as a one-page HTML call list with a score band
+and plain-English reasons each. The page is a donor list: treat it like one.
 """
 
 from __future__ import annotations
@@ -423,6 +426,52 @@ def _cmd_check(args: argparse.Namespace) -> None:
         print(line)
 
 
+def _cmd_report(args: argparse.Namespace) -> None:
+    from ._report import render_report
+    from .inspection import compare_to_training, explain_donor_scores
+
+    bundle = _load_bundle(args.model)
+    model = bundle["model"]
+    features = _bundle_features(args, bundle)
+    df = _read_csv(args.data)
+    _require_columns(df, features, args.data)
+    ids = df["contact_id"].astype(str) if "contact_id" in df.columns else pd.Series(
+        df.index.astype(str), index=df.index
+    )
+    if ids.duplicated().any():
+        raise SystemExit(f"{args.data} has duplicate contact_id values; one row per donor is needed.")
+    X = df[features].set_axis(ids)
+    scores = pd.Series(_score_array(model, X), index=ids)
+
+    train = None
+    if args.training:
+        train = _read_csv(args.training)
+        _require_columns(train, features, args.training)
+        train = train[features]
+    # "Typical donor" is the training median when given, else the scored file's.
+    method = "predict_affinity_score" if hasattr(model, "predict_affinity_score") else "predict_proba"
+    top_ids = scores.sort_values(ascending=False, kind="stable").head(args.top).index
+    reasons = explain_donor_scores(
+        model, X.loc[top_ids], method, baseline=X if train is None else train, top_k=3
+    )
+
+    names = None
+    if args.names:
+        nm = _read_csv(args.names)
+        _require_columns(nm, ["contact_id", "display_name"], args.names)
+        names = dict(zip(nm["contact_id"].astype(str), nm["display_name"].astype(str)))
+
+    drift = compare_to_training(train, X.reset_index(drop=True)) if train is not None else None
+    note = f"Training file given: {len(train)} rows." if train is not None else None
+    page = render_report(
+        scores, reasons, names=names, drift=drift, verdict=args.verdict,
+        top=args.top, training_note=note,
+    )
+    with open(args.out, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    print(f"Wrote call list of {min(args.top, len(scores))} donors to {args.out}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     from .ingest import GIFT_SOURCES
 
@@ -559,6 +608,35 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="ignore gifts after this date (default: the latest gift date)")
     check.add_argument("--random-state", type=int, default=0, dest="random_state")
     check.set_defaults(func=_cmd_check)
+
+    report = sub.add_parser(
+        "report",
+        help="Write a one-page HTML call list with plain-English reasons.",
+        description=(
+            "Score a features CSV and write the top donors as one HTML page: "
+            "a High/Medium/Low band by decile, two or three reasons taken "
+            "from explain_donor_scores, and a note on how far to trust the "
+            "list. The page contains donor ids (and names with --names); "
+            "store and share it like a donor list. Nothing leaves your machine."
+        ),
+    )
+    report.add_argument(
+        "--model", required=True,
+        help="saved model bundle (.joblib). WARNING: a bundle is unpickled on "
+        "load and can execute arbitrary code; only load bundles you trust.",
+    )
+    report.add_argument("--data", required=True, help="features CSV to score")
+    report.add_argument("--out", required=True, help="output HTML path")
+    report.add_argument("--top", type=int, default=50, help="donors to list (default: 50)")
+    report.add_argument("--features", default=None, help="override the bundle's features")
+    report.add_argument("--names", default=None,
+                        help="optional CSV of contact_id,display_name, joined into the page only")
+    report.add_argument("--training", default=None,
+                        help="the features CSV the model was trained on; adds a drift "
+                        "warning and is the 'typical donor' for the reasons")
+    report.add_argument("--verdict", default=None,
+                        help="the verdict line from `philanthropy check`, shown in the trust note")
+    report.set_defaults(func=_cmd_report)
 
     return parser
 

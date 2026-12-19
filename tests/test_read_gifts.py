@@ -39,6 +39,8 @@ from philanthropy.ingest import (
     read_nonprofit_cloud_gifts,
     read_npsp_opportunities,
     read_raisers_edge_gifts,
+    read_virtuous_gifts,
+    virtuous_gifts_to_features,
 )
 
 
@@ -178,6 +180,7 @@ def test_gift_sources_lists_every_preset():
         "ellucian_advance",
         "neon",
         "givebutter",
+        "virtuous",
     }
 
 
@@ -380,3 +383,26 @@ def test_givebutter_kwarg_reaches_the_underlying_aggregator():
     assert float(default.loc["7", "total_gift_amount"]) == 50.0
     unfiltered = read_gifts(rows, source="givebutter", include_statuses=None)
     assert float(unfiltered.loc["7", "total_gift_amount"]) == 100.0
+def test_virtuous_path_matches_direct_call(tmp_path):
+    path = _write_csv(
+        tmp_path,
+        "contactId,giftDate,amount,giftType",
+        "88,2025-01-10,100.00,Cash",
+        "88,2025-02-10,-100.00,Reversing Transaction",
+    )
+    via_registry = read_gifts(path, source="virtuous")
+    direct = virtuous_gifts_to_features(read_virtuous_gifts(path))
+    pd.testing.assert_frame_equal(via_registry, direct)
+
+
+def test_virtuous_kwarg_reaches_the_underlying_aggregator():
+    rows = [
+        {"contactId": "88", "giftDate": "2025-01-10",
+         "amount": "100.00", "giftType": "Cash"},
+        {"contactId": "88", "giftDate": "2025-02-10",
+         "amount": "-100.00", "giftType": "Reversing Transaction"},
+    ]
+    default = read_gifts(rows, source="virtuous")
+    assert float(default.loc["88", "total_gift_amount"]) == 100.0
+    unfiltered = read_gifts(rows, source="virtuous", exclude_gift_types=None)
+    assert float(unfiltered.loc["88", "total_gift_amount"]) == 0.0

@@ -59,6 +59,10 @@ Givebutter: ``read_givebutter_transactions`` loads a Givebutter "All
 Transactions" export CSV; ``givebutter_transactions_to_features`` aggregates
 it, keeping only ``succeeded`` transactions. Donors are keyed by ``Contact
 ID``, or by lower-cased email where a row has none.
+Virtuous: ``read_virtuous_gifts`` loads a Virtuous gift export CSV;
+``virtuous_gifts_to_features`` aggregates it, dropping Reversing Transaction
+rows first. Virtuous stores pledges and recurring schedules outside the gift
+table, so a gift row is always money received.
 
 ``map_columns`` renames a user-supplied export's headers to the canonical
 names a bridge above expects, raising one error listing every column still
@@ -68,6 +72,10 @@ missing after the rename.
 (event attendance, volunteer shifts, email clicks, ...) into per-donor,
 per-type engagement features, generalising the pattern above to an
 open-ended set of activity types discovered from the data itself.
+
+``engagement_mode_features`` counts that same kind of activity log by CASE
+alumni-engagement mode (philanthropic, volunteer, experiential,
+communication) using a caller-supplied ``mode_map``.
 
 ``read_gifts(path_or_df, source=...)`` looks up the CiviCRM, Raiser's Edge,
 Nonprofit Cloud or NPSP reader-and-aggregator pair by name, for a caller
@@ -111,6 +119,7 @@ from ._ellucian_advance import (
     ellucian_advance_gifts_to_features,
     read_ellucian_advance_gifts,
 )
+from ._engagement_modes import engagement_mode_features
 from ._little_green_light import (
     DEFAULT_EXCLUDED_LGL_GIFT_TYPES,
     little_green_light_gifts_to_features,
@@ -143,6 +152,11 @@ from ._givebutter import (
     read_givebutter_transactions,
     givebutter_transactions_to_features,
 )
+from ._virtuous import (
+    DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES,
+    read_virtuous_gifts,
+    virtuous_gifts_to_features,
+)
 from ._upgrade_snapshots import build_leadership_snapshots
 from ._snapshots import build_snapshots
 
@@ -153,6 +167,7 @@ __all__ = [
     "DEFAULT_EXCLUDED_LGL_GIFT_TYPES",
     "DEFAULT_EXCLUDED_NEON_DONATION_TYPES",
     "DEFAULT_EXCLUDED_RECORD_TYPES",
+    "DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES",
     "DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES",
     "DEFAULT_INCLUDED_GIVEBUTTER_STATUSES",
     "DEFAULT_INCLUDED_REVENUE_TYPES",
@@ -168,6 +183,7 @@ __all__ = [
     "donorperfect_gifts_to_features",
     "ellucian_advance_gifts_to_features",
     "givebutter_transactions_to_features",
+    "engagement_mode_features",
     "little_green_light_gifts_to_features",
     "map_columns",
     "neon_donations_to_features",
@@ -188,4 +204,6 @@ __all__ = [
     "read_nonprofit_cloud_gifts",
     "read_npsp_opportunities",
     "read_raisers_edge_gifts",
+    "read_virtuous_gifts",
+    "virtuous_gifts_to_features",
 ]

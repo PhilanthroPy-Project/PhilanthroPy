@@ -162,7 +162,9 @@ six, because tracing roughly doubled run time on older Pythons.
 `philanthropy.metrics` also exposes `conformal_pvalue`, the non-smoothed
 split-conformal p-value against a held-out calibration set, in the
 `(1 + |{i : s_i >= s}|) / (n + 1)` form of eq. (3) of @bates2023outliers, whose
-`+1` terms retain the test point [@vovk2005conformal]. Under exchangeability of
+`+1` terms retain the test point [@vovk2005conformal]. It counts the rank
+directly, since a quantile function can land on the wrong rank
+[@lalakiya2026level]. Under exchangeability of
 calibration and test scores the statistic is super-uniform, so thresholding
 it at `alpha` bounds the expected selection rate at `alpha` in finite samples.
 Reading that bound as a false-positive rate additionally requires a
@@ -199,23 +201,19 @@ on the standard scientific Python stack [@scikit-learn; @numpy; @pandas].
 
 # AI usage disclosure
 
-The design of this package is the author's, and the AI-assisted work was bounded
-by constraints the author set in advance. The freeze-at-fit contract, the
-dependency rule, the estimator conventions, the stability tiers, and the
-compliance posture all predate any generated code, and generated code that
-violated them was rejected rather than merged. The author made every core design
-decision, and reviewed, edited, and validated all AI-assisted output, including
-every claim and citation in this paper.
+The author designed the package and set its constraints: the freeze-at-fit
+contract, the dependency rule, the estimator conventions, the stability tiers,
+and the compliance posture. They are written down in the repository and checked
+in CI where they can be, and AI-generated code that broke them was rejected
+rather than merged. The author reviewed and edited the AI-assisted output and
+checked every claim and citation in this paper.
 
-Within those constraints, generative AI assistance (Anthropic Claude
-models used through Claude Code in an agentic workflow, among them Claude
-Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5 and Opus 5.5)
-was used during development across implementation, tests, documentation, and the
-drafting of this paper. No numeric split between authored and AI-assisted output
-is offered, because the author has not measured one and declines to estimate it;
-the review gate is stated instead. Nothing lands without the full gate green:
-flake8, mypy, the docstring examples, the test suite against the coverage floors
-above, an OS and Python-version matrix, a dependency-floor install, a
+Generative AI assistance (Anthropic Claude models used through Claude Code in
+an agentic workflow, among them Claude Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5
+and Opus 5.5) was used across implementation, tests, and documentation. Every
+change, authored or AI-assisted, lands only with the full gate green: flake8,
+mypy, the docstring examples, the test suite against the coverage floors above,
+an OS and Python-version matrix, a dependency-floor install, a
 packaging-metadata check, and the conformance battery.
 
 # Acknowledgements

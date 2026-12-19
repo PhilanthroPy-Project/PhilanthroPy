@@ -206,8 +206,8 @@ decision, and reviewed, edited, and validated all AI-assisted output, including
 every claim and citation in this paper.
 
 Within those constraints, generative AI assistance (Anthropic Claude
-Sonnet 5, Claude Sonnet 5.5 and Claude Opus 5.5, used through Claude Code in an
-agentic workflow rather than line completion alone)
+models used through Claude Code in an agentic workflow, among them Claude
+Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5 and Opus 5.5)
 was used during development across implementation, tests, documentation, and the
 drafting of this paper. No numeric split between authored and AI-assisted output
 is offered, because the author has not measured one and declines to estimate it;

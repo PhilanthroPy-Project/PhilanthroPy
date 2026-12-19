@@ -25,7 +25,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   contributor count (56 merged pull requests from 20 contributors) and the
   paper date are current. The dependency sentence now lists joblib and marks
   matplotlib and seaborn as the optional `viz` extra, matching `pyproject.toml`. The AI usage
-  disclosure names the models used (Claude Sonnet 5, Sonnet 5.5, Opus 5.5).
+  disclosure names the models used (Claude Opus 5, Sonnet 5, Fable 5.1,
+  Sonnet 5.5 and Opus 5.5).
 - New how-to, "Run the check on your own donor score": the five-step
   as-of check for any existing score, in-house or vendor, with a Python
   version of the gift roll-up and the top-10% ratio, and how it differs

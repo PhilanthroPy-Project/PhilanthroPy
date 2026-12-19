@@ -39,7 +39,7 @@ print(reasons.head())
 
 To see one donor's reasons as a chart (needs the `viz` extra), pass the result and that donor's `row` to `plot_score_explanation`. It draws the rows it is given, so raise `top_k` for more bars:
 
-```python
+```py
 from philanthropy.visualisation import plot_score_explanation
 
 plot_score_explanation(reasons, row=reasons["row"].iloc[0])

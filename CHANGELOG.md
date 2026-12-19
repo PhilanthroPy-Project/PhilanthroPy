@@ -31,6 +31,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   is `NaN`, as before (closes #384).
 - Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
+- Gift readers take `dayfirst=True` (`read_gifts`, `read_gift_rows`, every `*_to_features` and `civicrm_contributions_to_features`) and `philanthropy features`, `check` and `train` take `--dayfirst`, so a UK, Irish or Australian export reads `03/01/2025` as 3 January instead of 1 March. The slash-date warning flips with it: it fires on a second field above 12 under `dayfirst`, and now names the flag when it fires on a first field above 12 without it. Default behaviour is unchanged (refs #397, part 1).
 - `philanthropy.ingest.givebutter_transactions_to_features()` and
   `read_givebutter_transactions()` add a Givebutter "All Transactions" export
   preset, also reachable as `read_gifts(..., source="givebutter")` and

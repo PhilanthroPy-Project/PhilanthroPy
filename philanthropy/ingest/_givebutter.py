@@ -81,6 +81,7 @@ def givebutter_transactions_to_features(
     *,
     reference_date: str | pd.Timestamp | None = None,
     include_statuses: Sequence[str] | None = DEFAULT_INCLUDED_GIVEBUTTER_STATUSES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Givebutter transactions export into donor-level features.
 
@@ -99,6 +100,10 @@ DEFAULT_INCLUDED_GIVEBUTTER_STATUSES
         Statuses to keep, matched ignoring case, spacing and punctuation. The
         default keeps ``succeeded`` (and rows with a blank status). ``None`` or an
         empty sequence keeps every row.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -137,7 +142,7 @@ DEFAULT_INCLUDED_GIVEBUTTER_STATUSES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

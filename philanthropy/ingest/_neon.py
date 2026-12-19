@@ -76,6 +76,7 @@ def neon_donations_to_features(
     exclude_donation_types: Sequence[str] | None = (
         DEFAULT_EXCLUDED_NEON_DONATION_TYPES
     ),
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Neon CRM donation export into donor-level features.
 
@@ -99,6 +100,10 @@ DEFAULT_EXCLUDED_NEON_DONATION_TYPES
         Donation types to drop before aggregation, matched ignoring case,
         spacing and punctuation. The default drops ``Pledge`` and
         ``Match Pledge``. ``None`` or an empty sequence keeps every row.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -138,7 +143,7 @@ DEFAULT_EXCLUDED_NEON_DONATION_TYPES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

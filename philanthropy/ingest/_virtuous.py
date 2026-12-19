@@ -82,6 +82,7 @@ def virtuous_gifts_to_features(
     *,
     reference_date: str | pd.Timestamp | None = None,
     exclude_gift_types: Sequence[str] | None = DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Virtuous gift export into donor-level features.
 
@@ -100,6 +101,10 @@ DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES
         Gift types to drop before aggregation, matched ignoring case, spacing and
         punctuation. The default drops ``Reversing Transaction``. ``None`` or an
         empty sequence keeps every row.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -138,7 +143,7 @@ DEFAULT_EXCLUDED_VIRTUOUS_GIFT_TYPES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

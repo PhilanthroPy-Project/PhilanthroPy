@@ -61,6 +61,7 @@ def little_green_light_gifts_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_LGL_GIFT_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Little Green Light gift export into donor-level features.
 
@@ -80,6 +81,10 @@ def little_green_light_gifts_to_features(
     exclude_gift_types : sequence of str or None
         Gift types to exclude before aggregation. By default, ``Pledge`` is
         excluded. ``None`` or an empty sequence disables filtering.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -95,6 +100,7 @@ def little_green_light_gifts_to_features(
         df,
         reference_date=reference_date,
         statuses=None,
+        dayfirst=dayfirst,
     )
 
 

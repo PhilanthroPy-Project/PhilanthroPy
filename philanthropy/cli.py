@@ -122,7 +122,7 @@ def _read_activities(activity_specs: Sequence[str]) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def _read_raw_gifts(source: str, path: str) -> pd.DataFrame:
+def _read_raw_gifts(source: str, path: str, dayfirst: bool = False) -> pd.DataFrame:
     """Read a raw CRM gift export as ``donor_id`` / ``gift_date`` /
     ``gift_amount`` rows, the shape ``score_leadership_prospects`` and
     ``compare_to_rule`` need, through :func:`philanthropy.ingest.read_gift_rows`,
@@ -133,7 +133,7 @@ def _read_raw_gifts(source: str, path: str) -> pd.DataFrame:
 
     ensure_local_path(path, "data")
     try:
-        return read_gift_rows(path, source=source)
+        return read_gift_rows(path, source=source, dayfirst=dayfirst)
     except ValueError as exc:  # unknown source
         raise SystemExit(str(exc))
     except FileNotFoundError:
@@ -232,7 +232,7 @@ def _cmd_train_leadership(args: argparse.Namespace) -> None:
 
     from .models import score_leadership_prospects
 
-    gifts = _read_raw_gifts(args.source, args.data)
+    gifts = _read_raw_gifts(args.source, args.data, getattr(args, "dayfirst", False))
     activities = _read_activities(args.activity) if args.activity else None
 
     donors = None
@@ -358,7 +358,9 @@ def _cmd_features(args: argparse.Namespace) -> None:
 
     ensure_local_path(args.data, "data")
     try:
-        features = ingest.read_gifts(args.data, source=args.source)
+        features = ingest.read_gifts(
+            args.data, source=args.source, dayfirst=getattr(args, "dayfirst", False)
+        )
     except FileNotFoundError:
         raise SystemExit(f"Data file not found: {args.data}")
     except KeyError as exc:
@@ -390,7 +392,7 @@ def _check_lines(args: argparse.Namespace) -> List[str]:
     """
     from .model_selection import compare_to_rule
 
-    gifts = _read_raw_gifts(args.source, args.data)
+    gifts = _read_raw_gifts(args.source, args.data, getattr(args, "dayfirst", False))
     r = compare_to_rule(
         gifts,
         task=args.task,
@@ -509,6 +511,8 @@ def _build_parser() -> argparse.ArgumentParser:
     features.add_argument(
         "--data", required=True, help="gift export CSV, or a directory of them"
     )
+    features.add_argument("--dayfirst", action="store_true",
+                          help="read slash dates day-first (03/01/2025 is 3 January), for UK and other non-US exports")
     features.add_argument(
         "--activity", action="append", default=[], metavar="TYPE=PATH",
         help="an activity log CSV tagged with its type, e.g. event=events.csv; "
@@ -535,6 +539,8 @@ def _build_parser() -> argparse.ArgumentParser:
     train.add_argument("--random-state", type=int, default=0, dest="random_state")
     train.add_argument("--source", default=None, choices=GIFT_SOURCES,
                         help="which CRM the gift export came from (leadership)")
+    train.add_argument("--dayfirst", action="store_true",
+                        help="read slash dates day-first (03/01/2025 is 3 January) in a raw gift export")
     train.add_argument("--threshold", type=float, default=1000.0,
                         help="leadership-giving level an upgrade crosses into (leadership)")
     train.add_argument("--band", type=float, nargs=2, default=(100.0, 999.0),
@@ -597,6 +603,8 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--source", required=True, choices=GIFT_SOURCES,
                         help="which CRM the gift export came from")
     check.add_argument("--data", required=True, help="raw gift export CSV")
+    check.add_argument("--dayfirst", action="store_true",
+                        help="read slash dates day-first (03/01/2025 is 3 January), for UK and other non-US exports")
     check.add_argument("--threshold", type=float, default=1000.0,
                         help="leadership-giving level an upgrade crosses into (upgrade)")
     check.add_argument("--band", type=float, nargs=2, default=(100.0, 999.0),

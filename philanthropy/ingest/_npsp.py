@@ -113,6 +113,7 @@ def npsp_opportunities_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     include_stages: Optional[Sequence[str]] = DEFAULT_INCLUDED_STAGES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate an NPSP Opportunity export into donor-level features.
 
@@ -151,6 +152,10 @@ def npsp_opportunities_to_features(
         ``Pledged`` and closed/won stages, and counts open pipeline that was
         never given. Rows whose stage is blank are kept either way: an
         unlabelled row cannot be shown to be anything but a gift.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -200,7 +205,7 @@ def npsp_opportunities_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 

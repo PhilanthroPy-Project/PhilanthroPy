@@ -212,6 +212,28 @@ For a real export, pass its path: `read_gift_rows("gifts.csv", source="raisers_e
 The source's filter option passes through the same way, for example
 `read_gift_rows("gifts.csv", source="npsp", include_stages=("Closed Won",))`.
 
+## Dates outside the US
+
+A slash date such as `03/01/2025` is read month-first by default, so it
+becomes 1 March. A UK, Irish, Australian or other day-first export means 3
+January. Pass `dayfirst=True` to `read_gifts` and `read_gift_rows` (and
+`--dayfirst` to `philanthropy features`, `check` and `train`) to read slash
+dates day-first. ISO dates (`2025-01-03`) read the same either way.
+
+```python
+from philanthropy.ingest import read_gifts
+
+rows = [{"contact_id": "1", "receive_date": "03/01/2025", "total_amount": "50"}]
+features = read_gifts(rows, source="civicrm", dayfirst=True, statuses=None)
+print(features.loc["1", "first_gift_date"])  # 2025-01-03
+```
+
+A file where every date happens to be `12/xx/yyyy` or earlier reads cleanly
+either way, so the library cannot tell the two apart. It only warns when a
+date proves the other reading: a first field above 12 when you did not pass
+`dayfirst`, a second field above 12 when you did. Pass the flag whenever you
+know where the export came from.
+
 ## Next step
 
 `read_gifts` returns one row per donor, indexed by `contact_id`, with

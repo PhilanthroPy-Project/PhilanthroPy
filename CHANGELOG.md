@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Added
+- New how-to page, "Use PhilanthroPy from R": reads a gift export, checks the
+  model against the rule, fits, scores and explains from `reticulate`, and
+  shows the CLI route with `system2`. Every snippet was run, and the page
+  covers the `L` suffix, factor-column and row-name traps (closes #398).
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also
   reachable as `read_gifts(..., source="neon")` and `read_gift_rows`. It

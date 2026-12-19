@@ -27,9 +27,9 @@ the workflow used by advancement and development offices: CRM cleaning,
 wealth-screening imputation, RFM summarisation, donor-propensity and major-gift
 scoring, lapse prediction, planned-giving intent, share-of-wallet estimation,
 and revenue forecasting, exposed as `fit`/`transform`/`predict` estimators that
-compose inside `sklearn.pipeline.Pipeline`. The one documented exception is
-`RFMTransformer`, which aggregates gift rows to one row per donor and is
-therefore a pre-pipeline step rather than a pipeline member.
+compose inside `sklearn.pipeline.Pipeline`. The one exception is
+`RFMTransformer`, which aggregates gift rows to one row per donor and so runs
+before the pipeline.
 
 Conformance is enforced as a mechanism, not asserted. A
 `parametrize_with_checks` battery runs `sklearn.utils.estimator_checks` over 20
@@ -183,15 +183,14 @@ related one on the aysra site [@aysraarticle], so both count as dissemination,
 not as evidence. Beyond that use, what exists is the software, a
 reproducible leakage experiment reported above and replicated on real donor
 data (KDD Cup 1998 [@kddcup1998]), with its script output and environment archived
-separately on Zenodo with its own DOI [@kddcup1998replicationzenodo], a
-preprint reporting both experiments together, archived on Zenodo with its own
-DOI [@leakagepreprint2026], a benchmark page that states its own synthetic-data
+on Zenodo [@kddcup1998replicationzenodo], a preprint reporting both
+experiments [@leakagepreprint2026], a benchmark page that states its own synthetic-data
 limitations and the Bayes-optimal ceiling of its generator, an archived release
-on Zenodo, and fifty-six merged pull requests from twenty contributors
-external to the project.
+on Zenodo, and fifty-six merged pull requests from twenty external
+contributors.
 The author's prior conference paper on predictive donor analytics
-[@lalakiya2025] is related work by the same author on
-different data, not an independent evaluation of this software.
+[@lalakiya2025] uses different data and is not an independent
+evaluation of this software.
 
 The intended audience is advancement-analytics practitioners and consultants
 who rebuild these steps per engagement, and researchers of philanthropic giving who need an auditable, citable alternative

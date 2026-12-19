@@ -122,3 +122,57 @@ def plot_retention_waterfall(
         ax.text(i, y_pos, str(abs(val)), ha='center', va='center', color='white', fontweight='bold')
         
     return ax
+
+
+def plot_score_explanation(
+    explanation: pd.DataFrame, row: Any, ax: Optional[matplotlib.axes.Axes] = None
+) -> matplotlib.axes.Axes:
+    """
+    Horizontal bar chart of the signals that moved one donor's score.
+
+    Draws the rows of an :func:`~philanthropy.inspection.explain_donor_scores`
+    result that belong to one donor: one bar per feature, ordered by ``rank``
+    (most influential at the top) and signed by ``contribution``. It draws
+    what it is given; raise ``top_k`` in ``explain_donor_scores`` for more bars.
+
+    Parameters
+    ----------
+    explanation : pandas.DataFrame
+        The output of ``explain_donor_scores``, with columns ``row``, ``rank``,
+        ``feature`` and ``contribution``.
+    row : scalar
+        The donor to plot, matching the result's own ``row`` column (the index
+        label of ``X`` for a DataFrame, else the position).
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw on. A new figure is created when omitted.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+        The axes holding the chart.
+
+    Raises
+    ------
+    ValueError
+        If ``row`` is not in ``explanation["row"]``.
+    """
+    import matplotlib.pyplot as plt
+
+    sub = explanation[explanation["row"] == row].sort_values("rank")
+    if sub.empty:
+        raise ValueError(f"row {row!r} is not in the explanation's 'row' column.")
+    if ax is None:
+        _, ax = plt.subplots(figsize=(7, 0.6 * len(sub) + 1.5))
+    values = sub["contribution"].to_numpy(dtype=float)
+    labels = [str(f) for f in sub["feature"]]
+    ax.barh(
+        range(len(sub)), values,
+        color=["tab:blue" if v >= 0 else "tab:red" for v in values],
+    )
+    ax.set_yticks(range(len(sub)))
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()  # rank 1 on top
+    ax.axvline(0, color="black", linewidth=0.8)
+    ax.set_xlabel("Change in score vs. a typical donor")
+    ax.set_title(f"Why donor {row} scored as they did")
+    return ax

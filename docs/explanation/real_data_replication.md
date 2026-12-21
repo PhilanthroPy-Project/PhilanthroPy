@@ -4,8 +4,6 @@ description: "Replicated on 95,412 real donors: whole-history features inflate w
 
 # Real-Data Replication: KDD Cup 1998
 
-Everything else this project measures is synthetic. This page is not.
-
 The two leakage experiments in [Benchmarks](benchmarks.md) were re-run, unchanged
 in structure, on a real donor file: [KDD Cup 1998](https://kdd.ics.uci.edu/databases/kddcup98/kddcup98.html),
 95,412 donors with a 24-mailing direct-mail history, reshaped into a 22-period
@@ -67,27 +65,28 @@ convenient is not a prediction.
 Three things came out of the disagreement:
 
 **Leakage is worse on real data, not better.** A real donor's lifetime total
-repeats identically across all 22 of their period-rows, which is a stronger and
-more identity-revealing signal for a leaky feature to exploit than the synthetic
-panel's softer persistence. +0.376 against +0.126.
+repeats identically across all 22 of their period-rows, and it includes the
+outcome period itself. That gives a leaky feature more to exploit here than on
+the synthetic panel (+0.376 against +0.126), though this experiment does not
+isolate why.
 
 **Splitter choice matters more here, and in the opposite direction.** Random
-`StratifiedKFold` *overstates* the true future by +0.107 AUC, an order of
-magnitude past the synthetic 0.014-0.030, and reverses the synthetic run's
+`StratifiedKFold` *overstates* the true future by +0.107 AUC, roughly
+four to eight times the synthetic 0.014-0.030, and reverses the synthetic run's
 finding, where the random split understated it. The familiar claim that a random
 split flatters your backtest reproduces on this real file and did not reproduce
 on the synthetic one.
 
-**Walk-forward CV undershoots the true future here (0.482 against 0.541), where
-in the synthetic run it slightly overshot.** Real promotion response rates swing
+**Walk-forward CV undershoots the true future by more here (0.482 against 0.541)
+than in the synthetic run (0.625 against 0.639).** Real promotion response rates swing
 sharply by campaign type, 8% to 22% across the historical mailings, rather than
 drifting smoothly the way the synthetic generator's drift term does. The three
 most-recent periods that walk-forward evaluates on are therefore not uniformly
 easier or harder than the single held-out final period. That is a property of
 this donor file, not a defect in the splitter.
 
-Put together: correct feature timing is worth about six times what correct
-splitter choice is worth on this file (+0.376 against +0.107), and a correct
+Put together: the feature-timing effect is about three and a half times the
+random split's error on this file (+0.376 against +0.107), and a correct
 splitter does not recover a single point of the feature-timing loss.
 
 ## How the panel was built
@@ -140,7 +139,9 @@ over a 95,412 x 22 panel, with `RandomForestClassifier(n_estimators=200)`.
 
 The script's output and an environment lock are archived on Zenodo at
 [10.5281/zenodo.22050649](https://doi.org/10.5281/zenodo.22050649), so the
-numbers on this page can be checked without re-downloading anything.
+numbers on this page can be checked without re-downloading anything. The archived
+script computed the cutoff directly in numpy. The current one gets the same
+features from `RFMTransformer(as_of=...)`, and prints the same numbers.
 
 ## What this does and does not establish
 
@@ -150,8 +151,8 @@ choosing a better splitter.
 
 It does not establish an accuracy number for your program. One real file is one
 real file, and this one is a 1997 direct-mail acquisition list, not a
-major-gift pipeline. No estimator's *accuracy* benchmark in this project is
-validated on real data; the *leakage mechanism* now is.
+major-gift pipeline. For how the models themselves do against simple rules on
+real files, see [Results](../results/index.md).
 
 For how to run the equivalent check on your own giving history, see
 [Validating on your own data](benchmarks.md#validating-on-your-own-data).

@@ -33,11 +33,23 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 from philanthropy.datasets import make_donor_panel
 from philanthropy.model_selection import FiscalYearGroupedSplitter
+from philanthropy.preprocessing import RFMTransformer
 
 SEEDS = [42, 43, 44, 45, 46]
 N_DONORS = 3000
 YEARS = list(range(2018, 2025))
 FEATURES = ["total", "n", "recent"]
+
+
+def _totals(gifts, n_donors, as_of=None):
+    """Lifetime total and gift count per donor, from ``RFMTransformer``.
+
+    ``as_of`` is the only thing the two arms of experiment B vary. Donors with
+    no gift in the window are absent from the roll-up and count as zero.
+    """
+    rfm = RFMTransformer(as_of=as_of).fit_transform(gifts).set_index("donor_id")
+    rfm = rfm.reindex(np.arange(n_donors), fill_value=0)
+    return dict(total=rfm["monetary"].to_numpy(), n=rfm["frequency"].to_numpy())
 
 
 def _panel(seed):
@@ -67,15 +79,15 @@ def _panel(seed):
     gave = amount > 0
 
     as_of, whole = [], []
+    whole_totals = _totals(gifts, N_DONORS)
     for j, year in enumerate(YEARS[:-1]):
         label = gave[:, j + 1].astype(int)   # gave in the FOLLOWING year
         common = dict(donor=np.arange(N_DONORS), fy=year, recent=amount[:, j], y=label)
+        # Fiscal year `year` closes on 30 June `year`.
         as_of.append(pd.DataFrame(
-            dict(total=amount[:, : j + 1].sum(1), n=gave[:, : j + 1].sum(1), **common)
+            dict(**_totals(gifts, N_DONORS, as_of=f"{year}-06-30"), **common)
         ))
-        whole.append(pd.DataFrame(
-            dict(total=amount.sum(1), n=gave.sum(1), **common)
-        ))
+        whole.append(pd.DataFrame(dict(**whole_totals, **common)))
     return pd.concat(as_of, ignore_index=True), pd.concat(whole, ignore_index=True)
 
 

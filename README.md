@@ -36,7 +36,7 @@ PhilanthroPy is a Python library that slots directly into `sklearn.pipeline.Pipe
 
 ### Who it's for
 
-**Researchers** in philanthropic and nonprofit studies, grateful-patient health services research, and applied machine learning who need an inspectable alternative to vendor donor scores. Its first research result came from the package itself: building features over the whole export instead of as of each decision date inflated walk-forward ROC-AUC by +0.376 on the KDD Cup 1998 donor file ([preprint](https://doi.org/10.5281/zenodo.22665386), [replication archive](https://doi.org/10.5281/zenodo.22050649)). Rerun it with `scripts/real_data_leakage_experiment.py`, or the synthetic version with `scripts/leakage_experiment.py`.
+**Researchers** in philanthropic and nonprofit studies, grateful-patient health services research, and applied machine learning who need an inspectable alternative to vendor donor scores. Its first research result came from the package itself: building features over the whole export instead of as of each decision date inflated walk-forward ROC-AUC by +0.376 on the KDD Cup 1998 donor file ([preprint](https://doi.org/10.5281/zenodo.22665386), [replication archive](https://doi.org/10.5281/zenodo.22050649)). Rerun it with `scripts/real_data_leakage_experiment.py`, or the synthetic version with `scripts/leakage_experiment.py`. Start with **[For researchers](docs/for_researchers.md)**: supported questions, public datasets, and how to cite.
 
 **Practitioners**, in two groups:
 

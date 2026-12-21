@@ -71,12 +71,29 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 from philanthropy.datasets import fetch_kdd98_donors
 from philanthropy.model_selection import FiscalYearGroupedSplitter
+from philanthropy.preprocessing import RFMTransformer
 
 SEEDS = [42, 43, 44, 45, 46]
 FEATURES = ["total", "n", "recent"]
 # Oldest to newest promotion index: 24 is the earliest campaign, 3 the latest
 # before the held-out 97NK/TARGET_B mailing.
 HISTORICAL_PROMOTIONS = list(range(24, 2, -1))
+
+
+# Stand-in date for period 0. Only the order of campaigns matters here, so
+# period p is dated p days later; no feature uses the spacing.
+PERIOD_ZERO = pd.Timestamp("2000-01-01")
+
+
+def _totals(gifts, n_donors, as_of=None):
+    """Lifetime total and gift count per donor, from ``RFMTransformer``.
+
+    ``as_of`` is the only thing the two arms of experiment B vary. Donors with
+    no gift in the window are absent from the roll-up and count as zero.
+    """
+    rfm = RFMTransformer(as_of=as_of).fit_transform(gifts).set_index("donor_id")
+    rfm = rfm.reindex(np.arange(n_donors), fill_value=0)
+    return dict(total=rfm["monetary"].to_numpy(), n=rfm["frequency"].to_numpy())
 
 
 def _panel():
@@ -87,20 +104,25 @@ def _panel():
     target_b = df["TARGET_B"].to_numpy().astype(int)
     donor = df["CONTROLN"].to_numpy()
 
-    whole_total, whole_n = ramnt.sum(1), gave.sum(1)
     n_periods = len(HISTORICAL_PROMOTIONS)
 
+    # Back to the gift log RFMTransformer reads: one row per gift.
+    row, period = np.nonzero(gave)
+    gifts = pd.DataFrame(dict(
+        donor_id=row,
+        gift_date=PERIOD_ZERO + pd.to_timedelta(period, unit="D"),
+        gift_amount=ramnt[row, period],
+    ))
+
     as_of, whole = [], []
-    cum_total = np.zeros(len(df))
-    cum_n = np.zeros(len(df))
+    whole_totals = _totals(gifts, len(df))
     for p in range(n_periods):
         recent = ramnt[:, p]
-        as_of_total, as_of_n = cum_total + recent, cum_n + gave[:, p]
         label = gave[:, p + 1].astype(int) if p < n_periods - 1 else target_b
         common = dict(donor=donor, fy=p, recent=recent, y=label)
-        as_of.append(pd.DataFrame(dict(total=as_of_total, n=as_of_n, **common)))
-        whole.append(pd.DataFrame(dict(total=whole_total, n=whole_n, **common)))
-        cum_total, cum_n = as_of_total, as_of_n
+        cutoff = PERIOD_ZERO + pd.Timedelta(days=p)
+        as_of.append(pd.DataFrame(dict(**_totals(gifts, len(df), as_of=cutoff), **common)))
+        whole.append(pd.DataFrame(dict(**whole_totals, **common)))
     return pd.concat(as_of, ignore_index=True), pd.concat(whole, ignore_index=True)
 
 

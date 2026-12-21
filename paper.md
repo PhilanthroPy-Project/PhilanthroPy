@@ -91,10 +91,9 @@ period by +0.107 AUC, roughly four to eight times the synthetic
 than the synthetic figures; that prediction was wrong, and the disagreement is
 reported rather than revised.
 
-The model-benchmark figures elsewhere in the documentation remain synthetic.
-The one other real dataset shipped, `load_ciob_fundraising`, is an institutional
-affiliation registry with no donor rows, gift amounts, or labels, and no
-estimator is fitted on it.
+Documented model benchmarks remain synthetic; the only
+other shipped real dataset, `load_ciob_fundraising`, has no donor rows or
+labels.
 
 # State of the field
 
@@ -185,18 +184,22 @@ not as evidence. Beyond that use, what exists is the software, a
 reproducible leakage experiment reported above and replicated on real donor
 data (KDD Cup 1998 [@kddcup1998]), with its script output and environment archived
 on Zenodo [@kddcup1998replicationzenodo], a preprint reporting both
-experiments [@leakagepreprint2026], a benchmark page that states its own synthetic-data
-limitations and the Bayes-optimal ceiling of its generator, an archived release
+experiments [@leakagepreprint2026], a benchmark page that states its synthetic-data
+limitations, an archived release
 on Zenodo, and fifty-six merged pull requests from twenty external
 contributors.
-The author's prior conference paper on predictive donor analytics
+The author's prior conference paper
 [@lalakiya2025] uses different data and is not an independent
 evaluation of this software.
 
-The intended audience is advancement-analytics practitioners and consultants
-who rebuild these steps per engagement, and researchers of philanthropic giving who need an auditable, citable alternative
-to vendor scores whose construction cannot be inspected. The library is built
-on the standard scientific Python stack [@scikit-learn; @numpy; @pandas].
+The primary audience is researchers in philanthropic studies, grateful-patient
+health services research, and applied machine learning who need an
+auditable alternative to vendor scores to test which signals
+predict lapse or a first major gift, whether encounter features survive an
+as-of cutoff, and how much reported donor-model accuracy is a timing artifact.
+Practitioners are a secondary audience, though at AMC foundations the gifts these
+models target also fund research. PhilanthroPy builds on
+[@scikit-learn; @numpy; @pandas].
 
 # AI usage disclosure
 

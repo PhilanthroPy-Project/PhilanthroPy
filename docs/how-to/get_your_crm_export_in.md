@@ -163,10 +163,10 @@ so treat them as a starting point, not exact click-by-click instructions.
 
     | Your column | Maps to | Notes |
     |---|---|---|
-    | `DonorId` (or `AccountId`, `ContactId`) | `contact_id` | required |
-    | `TransactionDate` | `receive_date` | required |
-    | `CurrentAmount` | `total_amount` | required |
-    | `Status` / `GiftType` | filtered | only completed gifts count as money received by default; pledges are excluded |
+    | `Donor ID` (or `DonorId`, `AccountId`, `ContactId`) | `contact_id` | required |
+    | `Transaction Date` | `receive_date` | required |
+    | `Current Amount` | `total_amount` | required |
+    | `Status` | filtered via `statuses` | only `Paid` counts by default; `Pending` and `Failed` are excluded (rows with a blank Status are kept) |
 
     ```python
     from philanthropy.ingest import read_gifts
@@ -176,14 +176,14 @@ so treat them as a starting point, not exact click-by-click instructions.
 
 === "Blackbaud CRM"
 
-    Export revenue rows with the constituent ID, date, amount, and transaction type columns, saved as CSV.
+    Export revenue rows with the constituent ID, revenue type, date, and amount columns, saved as CSV.
 
     | Your column | Maps to | Notes |
     |---|---|---|
     | `Constituent ID` | `contact_id` | required |
     | `Date` | `receive_date` | required |
     | `Amount` | `total_amount` | required |
-    | `Transaction type` | filtered | payments count by default; pledges and planned gifts are excluded |
+    | `Revenue Type` (or `Type`) | filtered via `revenue_types` | only `Payment` counts by default; `Pledge`, `Recurring gift`, `Matching gift claim`, and `Planned gift` are excluded (rows with a blank Revenue Type are kept) |
 
     ```python
     from philanthropy.ingest import read_gifts
@@ -193,14 +193,14 @@ so treat them as a starting point, not exact click-by-click instructions.
 
 === "Ellucian Advance"
 
-    Export gift rows with the ID number, gift date, gift amount, and gift type columns, saved as CSV.
+    Export Transaction List rows with the entity ID, date, legal amount, and type columns, saved as CSV.
 
     | Your column | Maps to | Notes |
     |---|---|---|
-    | `ID_NUMBER` | `contact_id` | required |
-    | `GIFT_DATE` | `receive_date` | required |
-    | `GIFT_AMOUNT` | `total_amount` | required |
-    | `GIFT_TYPE` | filtered | outright gifts and payments count by default; pledges are excluded |
+    | `Entity ID` (or `ID Number`) | `contact_id` | required |
+    | `Date` | `receive_date` | required |
+    | `Legal` | `total_amount` | required |
+    | `Type` | filtered via `exclude_gift_types` | pledge commitments are excluded by default (`Straight Pledge`, `Bequest Intention`, `Bequest Expectancy`, `EFT`, `Payroll Deduction`, `Telefund Pledge`, `Verbal Pledge`); `Pledge Payment` rows are kept |
 
     ```python
     from philanthropy.ingest import read_gifts
@@ -214,10 +214,10 @@ so treat them as a starting point, not exact click-by-click instructions.
 
     | Your column | Maps to | Notes |
     |---|---|---|
-    | `Constituent ID` | `contact_id` | required |
+    | `LGL Constituent ID` | `contact_id` | required |
     | `Gift date` | `receive_date` | required |
     | `Amount` | `total_amount` | required |
-    | `Gift type` | filtered | gifts count by default; pledges are excluded |
+    | `Gift type` | filtered via `exclude_gift_types` | only `Pledge` is excluded by default; `Pledge payment` rows are kept |
 
     ```python
     from philanthropy.ingest import read_gifts
@@ -234,7 +234,7 @@ so treat them as a starting point, not exact click-by-click instructions.
     | `Account ID` | `contact_id` | required |
     | `Donation Date` | `receive_date` | required |
     | `Donation Amount` | `total_amount` | required |
-    | `Donation Type` | filtered | received donations count by default; pledges are excluded |
+    | `Donation Type` | filtered via `exclude_gift_types` | `Pledge` and `Match Pledge` are excluded by default; `Pledge Payment` and `Match Pledge Payment` rows are kept |
 
     ```python
     from philanthropy.ingest import read_gifts

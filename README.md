@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Rank your donors by who is most likely to make a major gift: leakage-safe scikit-learn models for nonprofit and hospital fundraising.</strong>
+  <strong>Leakage-safe scikit-learn models for studying, and running, donor prediction in nonprofit and hospital fundraising.</strong>
 </p>
 
 <p align="center">
@@ -36,7 +36,9 @@ PhilanthroPy is a Python library that slots directly into `sklearn.pipeline.Pipe
 
 ### Who it's for
 
-One toolkit, two audiences:
+**Researchers** in philanthropic and nonprofit studies, grateful-patient health services research, and applied machine learning who need an inspectable alternative to vendor donor scores. Its first research result came from the package itself: building features over the whole export instead of as of each decision date inflated walk-forward ROC-AUC by +0.376 on the KDD Cup 1998 donor file ([preprint](https://doi.org/10.5281/zenodo.22665386), [replication archive](https://doi.org/10.5281/zenodo.22050649)). Rerun it with `scripts/real_data_leakage_experiment.py`, or the synthetic version with `scripts/leakage_experiment.py`. Start with **[For researchers](docs/for_researchers.md)**: supported questions, public datasets, and how to cite.
+
+**Practitioners**, in two groups:
 
 - **General nonprofit & university advancement teams** (no PHI in scope): CRM cleaning, RFM segmentation, wealth-screening imputation, and donor-propensity / lapse / planned-giving scoring. Start with `CRMCleaner`, `RFMTransformer`, `WealthScreeningImputer`, and `DonorPropensityModel`.
 - **Academic medical center (AMC) foundations running grateful-patient programs** (PHI in scope, higher scrutiny): clinical-encounter featurization via `EncounterTransformer`, `GratefulPatientFeaturizer`, and `DischargeToSolicitationWindowTransformer`. **Before production use, read [Compliance Considerations](docs/explanation/compliance_considerations.md):** the PII handling here is a name-based heuristic, *not* formal HIPAA de-identification.

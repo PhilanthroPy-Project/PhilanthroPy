@@ -1,5 +1,5 @@
 ---
-description: "scikit-learn estimators for nonprofit and hospital fundraising analytics: donor propensity, lapse risk, wealth-screening imputation, leakage-safe by design."
+description: "A scikit-learn toolkit for research on donor behaviour and for nonprofit and hospital fundraising teams: donor propensity, lapse, encounter features, leakage-safe by design."
 hide:
   - toc
 ---
@@ -15,6 +15,7 @@ hide:
 <div class="ap-cta" markdown>
 [See the results](results/index.md){ .md-button }
 [Try it on your file](tutorials/index.md){ .md-button .md-button--secondary }
+[For researchers](for_researchers.md){ .md-button .md-button--secondary }
 [For developers](#for-developers){ .md-button .md-button--secondary }
 </div>
 
@@ -48,7 +49,7 @@ hide:
 
 ## What is PhilanthroPy?
 
-PhilanthroPy is a production-ready Python library that slots directly into `sklearn.pipeline.Pipeline`. It covers the full predictive workflow for nonprofit and academic medical center (AMC) fundraising, from raw CRM cleaning and wealth imputation to major-gift propensity scoring, lapse prediction, and planned-giving intent.
+PhilanthroPy is a Python library for studying and running donor prediction. It slots directly into `sklearn.pipeline.Pipeline`. It covers the full predictive workflow for nonprofit and academic medical center (AMC) fundraising, from raw CRM cleaning and wealth imputation to major-gift propensity scoring, lapse prediction, and planned-giving intent. Researchers can start with [For researchers](for_researchers.md): the questions it supports, the public datasets it reads, and how to rerun the leakage study.
 
 ## For developers
 

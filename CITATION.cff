@@ -1,11 +1,12 @@
 cff-version: 1.2.0
 message: "If you use PhilanthroPy in your research, please cite it as below."
-title: "PhilanthroPy: A scikit-learn-native toolkit for leakage-safe donor analytics in nonprofit and academic medical center fundraising"
+title: "PhilanthroPy: A scikit-learn-native toolkit for leakage-safe research on donor behaviour from administrative giving records"
 abstract: >-
-  PhilanthroPy is a production-ready, scikit-learn native library for nonprofit
-  and academic medical center (AMC) fundraising analytics: donor propensity,
-  lapse prediction, planned-giving intent, wealth screening, and hybrid
-  revenue forecasting, with leakage-safe, pipeline-compatible estimators.
+  PhilanthroPy is a scikit-learn native library for research on what giving
+  records can predict about donor behaviour, and for nonprofit and academic
+  medical center (AMC) fundraising analytics. It provides dataset readers,
+  as-of feature construction, walk-forward splitting, and leakage-safe,
+  pipeline-compatible estimators.
 type: software
 authors:
   - family-names: Lalakiya

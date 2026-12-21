@@ -1,13 +1,13 @@
 ---
-title: 'PhilanthroPy: A scikit-learn-native toolkit for leakage-safe donor analytics in nonprofit and academic medical center fundraising'
+title: 'PhilanthroPy: A scikit-learn-native toolkit for leakage-safe research on donor behaviour from administrative giving records'
 tags:
   - Python
   - scikit-learn
   - philanthropy
   - nonprofit
   - fundraising
-  - predictive analytics
-  - healthcare
+  - data leakage
+  - health services research
 authors:
   - name: Shivam Ashokbhai Lalakiya
     orcid: "0009-0000-5110-6540"
@@ -21,209 +21,150 @@ bibliography: paper.bib
 
 # Summary
 
-PhilanthroPy is a scikit-learn-native Python library for predictive fundraising
-analytics at nonprofits and academic medical center (AMC) foundations. It covers
-the workflow used by advancement and development offices: CRM cleaning,
-wealth-screening imputation, RFM summarisation, donor-propensity and major-gift
-scoring, lapse prediction, planned-giving intent, share-of-wallet estimation,
-and revenue forecasting, exposed as `fit`/`transform`/`predict` estimators that
-compose inside `sklearn.pipeline.Pipeline`. The one exception is
-`RFMTransformer`, which aggregates gift rows to one row per donor and so runs
-before the pipeline.
+Charities, universities, and hospitals hold administrative records of who gave,
+when, and how much. PhilanthroPy is a Python library for research on what such
+records can predict about donor behaviour (who gives again, who stops, who
+makes a much larger gift) and on how much of a model's reported accuracy comes
+from information that did not exist when the prediction would have been made.
 
-Conformance is enforced as a mechanism, not asserted. A
-`parametrize_with_checks` battery runs `sklearn.utils.estimator_checks` over 20
-configured estimator instances, 1017 checks passing on scikit-learn 1.8.0. Four
-classes cannot be built bare or are row-reducing
-(`RFMTransformer`, `MatchingGiftFeaturizer`, `EncounterTransformer`,
-`GratefulPatientFeaturizer`); each has hand-written equivalent coverage and a
-written reason, and a test fails the build if any public estimator
-appears in neither the battery nor that exemption registry. `UpliftTLearner`
-(`philanthropy.experimental`) is outside the contract entirely, since its
-`fit(X, y, treatment)` signature is not `fit(X, y)`.
-
-A second, AMC-specific surface (`EncounterTransformer`,
-`GratefulPatientFeaturizer`, `DischargeToSolicitationWindowTransformer`)
-featurizes clinical-encounter data for grateful-patient programs, where
-PHI-adjacent inputs raise the compliance bar.
+It provides readers for four publicly available datasets, transformers that build
+donor features as of a stated date, a walk-forward splitter, predictive models,
+and evaluation metrics. Its estimators follow the scikit-learn interface
+[@scikit-learn], so researchers can swap in their own models and features. A
+dedicated set of transformers handles hospital-encounter data for the study of
+grateful-patient fundraising at academic medical centers (AMCs).
 
 # Statement of need
 
-Advancement teams at nonprofits, universities, and AMC foundations routinely
-build donor-scoring models, but their tooling sits at two extremes: proprietary
-scoring add-ons sold alongside CRM platforms, which are not inspectable,
-extensible, or portable; and ad hoc scripts written independently at each
-institution, which are rarely tested for the temporal-leakage failure mode
-endemic to donor data [@kaufman2012leakage; @kapoor2023leakage].
+Donor prediction is studied in philanthropic and nonprofit studies, in
+field-experimental economics [@karlanlist2007], and in applied machine learning,
+where the KDD Cup 1998 competition was built on a donor file [@kddcup1998]. Grateful-patient
+fundraising, in which hospitals solicit former patients, is an established and
+ethically scrutinised practice [@collins2018grateful]. In practice donor scores
+come largely from proprietary products that researchers cannot inspect, or from
+one-off scripts rarely tested for temporal leakage, a documented cause
+of irreproducible results across sciences [@kaufman2012leakage; @kapoor2023leakage].
 
-A `Pipeline` already prevents fitting a transformer on test rows, and
-PhilanthroPy claims no credit for that. The part
-nothing in the ecosystem solves is auxiliary-table timing. Clinical encounters,
-event attendance, and wealth appends do not arrive as rows of `X`; they arrive
-as a separate table passed to a transformer's constructor. Those rows are
-never part of any train/test split, so `Pipeline`, `cross_val_score`, and
-`GroupKFold` have no jurisdiction over them. Aggregating such a table
-without a cutoff scores a 2020 gift against a 2024 discharge, and the resulting
-backtest is optimistic in a way no splitter can detect.
+PhilanthroPy is for researchers in those fields asking questions such as:
 
-On a seeded synthetic donor-year panel of 3000 donors over six panel years,
-five seeds, that distinction dominates every other design choice measured
-(`scripts/leakage_experiment.py`). Building features over the whole export
-rather than as of each decision point inflates walk-forward cross-validated
-ROC-AUC from 0.625 to 0.750, an inflation of **+0.126 AUC**. Choosing a random
-`StratifiedKFold` over a walk-forward split, the mistake the folklore warns
-about, costs roughly an eighth as much: both understate a genuinely held-out
-final year, by 0.030 and 0.014 respectively. PhilanthroPy's response is an
-`as_of` parameter on the transformers that consume auxiliary tables, which
-drops rows observed after a stated cutoff before any aggregation runs.
+- Which signals predict lapse or a first major gift, and do they beat a simple
+  rule such as ranking by past giving?
+- Do hospital-encounter features still relate to later giving once they are
+  limited to what was known at the decision date?
+- How much of a published or vendor-reported accuracy is a timing artifact?
 
-The same two experiments were then replicated on a real donor file,
-KDD Cup 1998 [@kddcup1998], 95,412 donors reshaped into a 22-period
-mail/response panel (`scripts/real_data_leakage_experiment.py`). The effect
-is not smaller on real data; it is larger. Whole-history feature construction
-inflates walk-forward ROC-AUC by **+0.376 AUC** (0.482 to 0.858), roughly three
-times the synthetic figure, because a donor's lifetime total is a stickier,
-more identity-revealing signal in real heavy-tailed giving data than in the
-synthetic generator. Splitter choice also matters more than the synthetic run
-suggested: a random `StratifiedKFold` overstates a genuinely held-out final
-period by +0.107 AUC, roughly four to eight times the synthetic
-0.014-0.030. The script's own docstring predicted both numbers would be *smaller*
-than the synthetic figures; that prediction was wrong, and the disagreement is
-reported rather than revised.
-
-Documented model benchmarks remain synthetic; the only
-other shipped real dataset, `load_ciob_fundraising`, has no donor rows or
-labels.
+These questions share one hazard. Gifts, encounters, and event attendance
+arrive as separate dated tables that are aggregated into donor features. A
+scikit-learn `Pipeline` prevents fitting on test rows, but it does not see the
+dates inside an auxiliary table, so an aggregate can include events after the
+decision date and no choice of splitter will reveal it. PhilanthroPy makes
+that cutoff an explicit `as_of` parameter, which turns feature timing into
+something a study can state, vary, and report. Advancement
+analysts, who face the same questions, are a secondary audience.
 
 # State of the field
 
-Most pieces of PhilanthroPy have an incumbent; the contribution is the
-domain-specific assembly.
-`feature-engine` [@featureengine] and scikit-lego provide general
-imputation-with-indicator and grouped temporal splitters; `mlxtend`
-[@mlxtend] and `sktime` [@sktime] both ship expanding-window grouped
-splitters that generalise `FiscalYearGroupedSplitter`; `pymc-marketing`
-[@pymcmarketing], successor to `lifetimes`, provides RFM summarisation and a
-leakage-aware RFM train/test split built on the Fader-Hardie buy-till-you-die
-tradition [@faderhardielee2005]; MAPIE [@mapie] and `crepes` [@crepes]
-implement conformal prediction far beyond the single split-conformal p-value
-exposed here; and `scikit-uplift` covers two-model uplift estimation.
-PhilanthroPy's wealth imputers reduce to `SimpleImputer` or `KNNImputer` with a
-missing indicator at their defaults, and its model classes are pipeline-safe,
-domain-named adapters over scikit-learn ensembles rather than new estimators.
+General tools cover many of the parts. Featuretools [@featuretools] applies
+cutoff times when aggregating related tables. `feature-engine` [@featureengine]
+provides imputation; `mlxtend` [@mlxtend] and `sktime` [@sktime] ship
+expanding-window splitters more general than `FiscalYearGroupedSplitter`;
+`pymc-marketing` [@pymcmarketing] provides recency-frequency-monetary (RFM)
+summaries and buy-till-you-die models [@faderhardielee2005]; MAPIE [@mapie] and
+`crepes` [@crepes] go much further in conformal prediction. Earlier open-source
+fundraising analytics exists mainly as R scripts and utilities.
 
-What has no open-source equivalent, to the author's knowledge, is the AMC
-surface: encounter aggregation with an as-of cutoff on a constructor-passed
-table, discharge-to-solicitation window encoding, service-line intensity, and a
-compliance posture written against the HIPAA fundraising carve-out at 45 CFR
-164.514(f) rather than against de-identification. Grateful-patient programs are
-an established and ethically scrutinised practice [@collins2018grateful]
-serviced almost entirely by proprietary vendor scores. That gap, plus the sector's canonical steps under one tested and citable API,
-is the case for the package.
+PhilanthroPy does not replace these. Its models are domain-named adapters over
+scikit-learn ensembles, not new algorithms. It was built separately because
+the missing part is domain knowledge that a general library has no reason to
+carry: which gift-record types count as gifts, fiscal-year windows, the
+discharge-to-solicitation window, service-line intensity, a compliance posture
+written against the HIPAA fundraising provision (45 CFR 164.514(f)), and
+readers that turn the field's public datasets into comparable donor panels. To
+the author's knowledge no other open-source package offers the
+grateful-patient features.
 
 # Software design
 
-The library is ten subpackages under one namespace, with public classes in
-private modules re-exported through each subpackage's `__all__`. Three design
-constraints shape everything else.
+**Freeze at fit.** Every fitted statistic, such as an imputation fill value or
+a wealth percentile, is computed from training data in `fit` and frozen before
+`transform` or `predict`. The rejected alternative re-aggregated the
+encounter table on every `transform` call, which would have exposed future
+discharge dates from held-out rows; `tests/test_leakage.py` guards against it.
 
-**Freeze at fit.** Every fitted statistic, imputation fill values and wealth
-percentile lookups among them, is computed from training data inside `fit` and
-frozen before `transform` or `predict` runs, so `transform` is idempotent and a
-transformer cannot silently refit on the batch it is scoring. The rejected
-alternative was a transformer that re-aggregates its encounter table on every
-`transform` call, which would expose future discharge dates from held-out rows;
-`tests/test_leakage.py` exists to catch that vector. It is a statement about fitted state, not a
-guarantee about feature timing: bounding features to the decision point
-additionally requires setting `as_of` on the transformers that take auxiliary
-tables, and choosing donor-level rather than row-level holdout when the label is
-static per donor.
+**Timing is explicit, not inferred.** Freezing says nothing about when a feature
+was knowable. That depends on the study design, so the transformers that
+aggregate dated tables take `as_of` from the user rather than guessing it.
+The cost is that a user can omit it. When labels are static per donor,
+the user must also hold out whole donors rather than rows.
 
-**scikit-learn, pandas, numpy, and joblib only**, with matplotlib and seaborn
-as an optional plotting extra. TensorFlow, Keras,
-statsmodels, and torch are excluded by policy, so a true LSTM-ARIMA forecaster
-was rejected rather than imported.
-`FinancialForecastModel` is a linear trend plus an `MLPRegressor` residual
-correction, a decomposition in the spirit of hybrid linear-plus-nonlinear
-forecasting [@zhang2003hybrid], not an LSTM-ARIMA model, and it sits in the
-experimental stability tier because its accuracy is unestablished.
+**Conformance over convenience.** Estimators run under scikit-learn's own
+`check_estimator` battery (1017 checks over 20 configured instances on
+scikit-learn 1.8.0). Those that cannot, such as `RFMTransformer`, which turns
+gift rows into donor rows and so runs before a pipeline, are listed in a registry with
+a written reason, and a test fails if a public estimator is in neither place.
+The one exception is the experimental `UpliftTLearner`, whose `fit` also needs a
+treatment column.
 
-**Gates in CI, not conventions in prose.** Every pull request runs flake8,
-mypy, the docstring examples, and the test suite against a 92% coverage floor
-declared once in `pyproject.toml`, plus a separate 93% floor over the risk-tier
-subtree defined once in the `Makefile` (preprocessing, models, ingest, the CLI,
-and model persistence; `philanthropy.metrics` is outside that tier). The
-conformance registry described in the Summary is enforced the same way, and its
-exemption lists are frozen in a test, so adding an exemption needs a reviewed
-diff instead of a silent edit.
+**A small dependency set.** Only scikit-learn, pandas [@pandas], numpy [@numpy],
+and joblib are required; heavier frameworks are excluded by policy. The
+trade-off is that deep-learning models are out of reach: `FinancialForecastModel` approximates a hybrid
+linear-plus-nonlinear forecaster [@zhang2003hybrid] and is marked experimental.
 
-`philanthropy.metrics` also exposes `conformal_pvalue`, the non-smoothed
-split-conformal p-value against a held-out calibration set, in the
-`(1 + |{i : s_i >= s}|) / (n + 1)` form of eq. (3) of @bates2023outliers, whose
-`+1` terms retain the test point [@vovk2005conformal]. It counts the rank
-directly, since a quantile function can land on the wrong rank
-[@lalakiya2026level]. Under exchangeability of
-calibration and test scores the statistic is super-uniform, so thresholding
-it at `alpha` bounds the expected selection rate at `alpha` in finite samples.
-Reading that bound as a false-positive rate additionally requires a
-calibration set of only nulls, the construction in @bates2023outliers, which is
-documented as the user's responsibility.
+`conformal_pvalue` implements the split-conformal p-value of
+@bates2023outliers [see also @vovk2005conformal] by counting ranks directly,
+because converting a quantile to an index can select the wrong rank
+[@lalakiya2026level].
 
 # Research impact statement
 
-PhilanthroPy has one documented third-party deployment. The public Giving
-History Analysis tool of the aysra fundraising platform states that it is
-built on PhilanthroPy and labels the donor lists it produces with the release
-that made them (0.10.0) [@aysragivinghistory]. This is one production user, not
-an independent evaluation. The leakage result has reached practitioners
-through an article in *Apra Connections*, the publication of the
-prospect-development professional association, which describes the check for
-practitioners and links the preprint from its author note [@apraconnections2026]. That article is the author's own writing, as is a
-related one on the aysra site [@aysraarticle], so both count as dissemination,
-not as evidence. Beyond that use, what exists is the software, a
-reproducible leakage experiment reported above and replicated on real donor
-data (KDD Cup 1998 [@kddcup1998]), with its script output and environment archived
-on Zenodo [@kddcup1998replicationzenodo], a preprint reporting both
-experiments [@leakagepreprint2026], a benchmark page that states its synthetic-data
-limitations, an archived release
-on Zenodo, and fifty-six merged pull requests from twenty external
-contributors.
-The author's prior conference paper
-[@lalakiya2025] uses different data and is not an independent
-evaluation of this software.
+**Research use.** The library was used for a study of temporal leakage in donor
+models, reported in a preprint [@leakagepreprint2026]. The study
+compares features built as of each decision date with the same features built
+over the full history, on a synthetic panel and on 95,412 real donors from KDD
+Cup 1998. Full-history features, which include the outcome period, raised
+walk-forward ROC-AUC by 0.126 and 0.376 respectively; changing the
+splitter mattered less on both panels. The script, output, and environment for the real-data
+run are archived [@kddcup1998replicationzenodo], and the repository scripts
+rebuild both panels, features, and splits with the library.
 
-The primary audience is researchers in philanthropic studies, grateful-patient
-health services research, and applied machine learning who need an
-auditable alternative to vendor scores to test which signals
-predict lapse or a first major gift, whether encounter features survive an
-as-of cutoff, and how much reported donor-model accuracy is a timing artifact.
-Practitioners are a secondary audience, though at AMC foundations the gifts these
-models target also fund research. PhilanthroPy builds on
-[@scikit-learn; @numpy; @pandas].
+**Reusable benchmark.** The documentation compares the library's models with simple
+rules on KDD Cup 1998, DonorsChoose [-@donorschoose], the PSID Philanthropy Panel
+Study [@psid], and the Karlan and List field experiment, wherever a dataset
+can answer the question. Results where the simple rule wins, as for
+suggested gift amounts, are published with the rest, as are questions
+no public dataset can test. The code is included, so other
+researchers can add a model or dataset.
+
+**External use and contribution.** The Giving History Analysis tool of the aysra
+fundraising platform states that it is built on PhilanthroPy
+[@aysragivinghistory]. The author described the leakage check for practitioners in
+*Apra Connections* [@apraconnections2026]. Twenty external contributors have
+had fifty-six pull requests merged. The author knows of no publication by an independent
+research group that uses it yet. The author's earlier conference paper [@lalakiya2025]
+used different data and did not evaluate it.
 
 # AI usage disclosure
 
+Generative AI (Anthropic Claude models used through Claude Code in an agentic
+workflow, among them Claude Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5, Opus 5.5,
+and Opus 5.6) was used for code generation, refactoring, tests, and
+documentation, and for drafting and editing the text of this paper.
+
 The author designed the package and set its constraints: the freeze-at-fit
 contract, the dependency rule, the estimator conventions, the stability tiers,
-and the compliance posture. They are written down in the repository and checked
-in CI where they can be, and AI-generated code that broke them was rejected
-rather than merged. The author reviewed and edited the AI-assisted output and
-checked every claim and citation in this paper.
-
-Generative AI assistance (Anthropic Claude models used through Claude Code in
-an agentic workflow, among them Claude Opus 5, Sonnet 5, Fable 5.1, Sonnet 5.5
-and Opus 5.5) was used across implementation, tests, and documentation. Every
-change, authored or AI-assisted, lands only with the full gate green: flake8,
-mypy, the docstring examples, the test suite against the coverage floors above,
-an OS and Python-version matrix, a dependency-floor install, a
-packaging-metadata check, and the conformance battery.
+and the compliance posture. AI-generated code that broke them was rejected. The
+author reviewed and edited the AI-assisted output and checked every claim and
+citation in this paper. Every change, authored or AI-assisted, must pass the same
+continuous-integration gate: linting, type checks, documentation examples, the
+test suite with a coverage floor, multiple operating systems and Python versions, and the conformance
+battery.
 
 # Acknowledgements
 
 I thank the PhilanthroPy contributors credited in `CONTRIBUTORS.md`. This work
 received no specific grant funding, and the author declares no competing
 interests. The aysra platform runs PhilanthroPy in its Giving History Analysis
-tool free of charge and hosts one of the author's articles; the author has no
+tool free of charge and hosts one of the author's articles [@aysraarticle]; the author has no
 financial relationship with aysra and was not paid for either.
 
 # References

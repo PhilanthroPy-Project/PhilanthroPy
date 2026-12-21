@@ -88,13 +88,13 @@ more identity-revealing signal in real heavy-tailed giving data than in the
 synthetic generator. Splitter choice also matters more than the synthetic run
 suggested: a random `StratifiedKFold` overstates a genuinely held-out final
 period by +0.107 AUC, roughly four to eight times the synthetic
-0.014-0.030. The script's own docstring predicted both numbers would be *smaller*
-than the synthetic figures; that prediction was wrong, and the disagreement is
-reported rather than revised.
+0.014-0.030. The script's docstring predicted both would be *smaller*; that
+prediction was wrong, and is reported rather than revised.
 
-Documented model benchmarks remain synthetic; the only
-other shipped real dataset, `load_ciob_fundraising`, has no donor rows or
-labels.
+Model benchmarks also run on four real files: KDD Cup 1998,
+DonorsChoose [-@donorschoose], the PSID Philanthropy Panel Study [@psid], and the Karlan and List field experiment [@karlanlist2007]. Each model
+is scored against an office's existing rule, and losses are reported alongside
+wins.
 
 # State of the field
 
@@ -182,11 +182,9 @@ prospect-development professional association, which describes the check for
 practitioners and links the preprint from its author note [@apraconnections2026]. That article is the author's own writing, as is a
 related one on the aysra site [@aysraarticle], so both count as dissemination,
 not as evidence. Beyond that use, what exists is the software, a
-reproducible leakage experiment reported above and replicated on real donor
-data (KDD Cup 1998 [@kddcup1998]), with its script output and environment archived
+reproducible leakage experiment replicated on real data, with its script output and environment archived
 on Zenodo [@kddcup1998replicationzenodo], a preprint reporting both
-experiments [@leakagepreprint2026], a benchmark page that states its synthetic-data
-limitations, an archived release
+experiments [@leakagepreprint2026], an archived release
 on Zenodo, and fifty-six merged pull requests from twenty external
 contributors.
 The author's prior conference paper

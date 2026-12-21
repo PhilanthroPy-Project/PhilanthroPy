@@ -13,7 +13,7 @@ authors:
     orcid: "0009-0000-5110-6540"
     affiliation: 1
 affiliations:
-  - name: Independent Researcher
+  - name: Independent Researcher, United States
     index: 1
 date: 19 December 2026
 bibliography: paper.bib
@@ -143,7 +143,7 @@ static per donor.
 **scikit-learn, pandas, numpy, and joblib only**, with matplotlib and seaborn
 as an optional plotting extra. TensorFlow, Keras,
 statsmodels, and torch are excluded by policy, so a true LSTM-ARIMA forecaster
-was rejected rather than imported. The cost is stated rather than hidden:
+was rejected rather than imported.
 `FinancialForecastModel` is a linear trend plus an `MLPRegressor` residual
 correction, a decomposition in the spirit of hybrid linear-plus-nonlinear
 forecasting [@zhang2003hybrid], not an LSTM-ARIMA model, and it sits in the
@@ -156,8 +156,7 @@ subtree defined once in the `Makefile` (preprocessing, models, ingest, the CLI,
 and model persistence; `philanthropy.metrics` is outside that tier). The
 conformance registry described in the Summary is enforced the same way, and its
 exemption lists are frozen in a test, so adding an exemption needs a reviewed
-diff instead of a silent edit. Coverage is traced on one CI leg instead of all
-six, because tracing roughly doubled run time on older Pythons.
+diff instead of a silent edit.
 
 `philanthropy.metrics` also exposes `conformal_pvalue`, the non-smoothed
 split-conformal p-value against a held-out calibration set, in the

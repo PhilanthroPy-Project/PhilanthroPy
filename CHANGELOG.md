@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ## [Unreleased]
 
 ### Documentation
+- JOSS paper: affiliation now names the country (United States), as the editor requested in pre-review. The paper is back under the 1,750-word limit by the JOSS bot's count (1,742, was 1,767; the bot counts the whole file, front matter included) after dropping the sentence about which CI leg traces coverage and a redundant lead-in to the `FinancialForecastModel` description. No claims or citations changed.
 - JOSS paper: AI usage disclosure rewritten. It no longer claims the design constraints predate any generated code (the repository history shows them written down between February and August 2026), drops the sentence declining to estimate an authored versus AI-assisted split, and states that every change, authored or AI-assisted, passes the same gate.
 - JOSS paper: cite the author's audit of quantile-to-index conversion in conformal-prediction libraries (arXiv:2611.23329) where `conformal_pvalue` is described, since it counts the rank directly instead of going through a quantile function.
 - JOSS paper: two "order of magnitude" comparisons overstated the measured ratios. The synthetic splitter gap (0.016 AUC) is about an eighth of the feature-timing inflation (0.126), and the real-data random-split overstatement (+0.107) is about four to eight times the synthetic 0.014-0.030; the paper now says so. No numbers changed.

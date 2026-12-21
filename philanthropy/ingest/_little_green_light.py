@@ -29,23 +29,17 @@ https://help.littlegreenlight.com/article/241-generate-a-lump-sum-report-to-reco
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import LITTLE_GREEN_LIGHT, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_LGL_GIFT_TYPES",
@@ -60,27 +54,6 @@ __all__ = [
 DEFAULT_EXCLUDED_LGL_GIFT_TYPES = ("Pledge",)
 
 
-_HEADER_ALIASES = {
-    # Constituent identifier used by LGL exports.
-    "lgl_constituent_id": "contact_id",
-    "constituent_id": "contact_id",
-
-    # Gift date.
-    "gift_date": "receive_date",
-
-    # Gift amount.
-    "gift_amount": "total_amount",
-    "amount": "total_amount",
-
-    # Gift classification.
-    "gift_type": "gift_type",
-
-    # Fund is the closest analogue to CiviCRM's financial type.
-    "fund": "financial_type",
-}
-
-
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def little_green_light_gifts_to_features(
@@ -88,6 +61,7 @@ def little_green_light_gifts_to_features(
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
     exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_LGL_GIFT_TYPES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Little Green Light gift export into donor-level features.
 
@@ -107,6 +81,10 @@ def little_green_light_gifts_to_features(
     exclude_gift_types : sequence of str or None
         Gift types to exclude before aggregation. By default, ``Pledge`` is
         excluded. ``None`` or an empty sequence disables filtering.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -122,6 +100,7 @@ def little_green_light_gifts_to_features(
         df,
         reference_date=reference_date,
         statuses=None,
+        dayfirst=dayfirst,
     )
 
 
@@ -135,19 +114,6 @@ def read_little_green_light_gifts(path: Union[str, Path]) -> pd.DataFrame:
     return read_civicrm_contributions(path)
 
 
-def _canonical_little_green_light(name: object) -> str:
-    """Return the canonical name for a Little Green Light export header."""
-    key = _NON_ALNUM.sub("_", str(name).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key, _canonical(str(name)))
-
-
-def _gift_type_key(value: object) -> str:
-    """Collapse case, whitespace and punctuation for gift-type matching."""
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
-
-
 def _little_green_light_received_rows(
     gifts: Union[Iterable[Mapping], pd.DataFrame],
     exclude_gift_types: Optional[Sequence[str]] = DEFAULT_EXCLUDED_LGL_GIFT_TYPES,
@@ -158,30 +124,4 @@ def _little_green_light_received_rows(
 
     Shared with the CLI's raw gift log so both count the same gifts.
     """
-    df = _normalise_headers(_to_frame(gifts), _canonical_little_green_light)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Little Green Light gift export is missing {missing}. Export the "
-            f"'LGL Constituent ID', 'Gift date' and 'Amount' fields; "
-            f"got {sorted(df.columns)}."
-        )
-
-    if exclude_gift_types:
-        if "gift_type" in df.columns:
-            unwanted = {_gift_type_key(t) for t in exclude_gift_types}
-            keys = df["gift_type"].map(_gift_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                "Little Green Light gift export has no gift type column, so "
-                f"exclude_gift_types={tuple(exclude_gift_types)!r} could not "
-                "be applied: pledge commitments (if present) may be summed "
-                "alongside payments. Add the 'Gift type' field to the export.",
-                stacklevel=3,
-            )
-
-    return df
+    return _received_rows(LITTLE_GREEN_LIGHT, gifts, exclude_gift_types)

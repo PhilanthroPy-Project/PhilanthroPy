@@ -5,7 +5,63 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Documentation
+- JOSS paper: AI usage disclosure rewritten. It no longer claims the design constraints predate any generated code (the repository history shows them written down between February and August 2026), drops the sentence declining to estimate an authored versus AI-assisted split, and states that every change, authored or AI-assisted, passes the same gate.
+- JOSS paper: cite the author's audit of quantile-to-index conversion in conformal-prediction libraries (arXiv:2611.23329) where `conformal_pvalue` is described, since it counts the rank directly instead of going through a quantile function.
+- JOSS paper: two "order of magnitude" comparisons overstated the measured ratios. The synthetic splitter gap (0.016 AUC) is about an eighth of the feature-timing inflation (0.126), and the real-data random-split overstatement (+0.107) is about four to eight times the synthetic 0.014-0.030; the paper now says so. No numbers changed.
+- JOSS paper: trimmed to 1,728 words by `pandoc -t plain` (was 1,755, over the 1,750 limit) by tightening four sentences; no claims or citations removed.
+- `CITATION.cff` now cites 0.11.0, the newest published release (Zenodo
+  version DOI 10.5281/zenodo.25424802). The concept DOI is unchanged.
+### Fixed
+- CI: the macOS test job was cancelled at about 15 minutes with no logs (#366).
+  The test job now has `timeout-minutes: 25`, pytest dumps all thread tracebacks
+  when a test runs past 300 s (`faulthandler_timeout`), and the coverage step
+  prints the 15 slowest tests, so a hang leaves a traceback instead of nothing.
+  The root cause is not yet known; this is the diagnostics step.
+
+### Changed
+- JOSS paper: the Software design section now states the alternative rejected for each of its three constraints and why, and the conformance check count is re-measured.
+- The nine CRM gift readers in `philanthropy.ingest` now share one preset-driven
+  implementation (`ingest/_presets.py`) instead of nine copies of the same
+  header-alias, type-filter and missing-column logic. No behaviour change: public
+  names, signatures and docstrings are untouched. A new reader is now a preset
+  entry plus a thin wrapper; the CONTRIBUTING checklist says so (#383).
+- **Breaking:** `EncounterTransformer` now measures `days_since_last_discharge`
+  from each gift's nearest discharge on or before the gift date, not from the
+  donor's single latest discharge. Fit freezes a sorted array of discharge dates
+  per donor (`discharge_dates_`, dates only, so saved bundles still carry no
+  encounter rows). Feature values change for donors with more than one
+  encounter; single-encounter donors are unchanged. A gift before any discharge
+  is `NaN`, as before (closes #384).
+- Reworded 1.0 gate 2 to what it protects (no symbol that passed a contract check at 0.7.0 has since been exempted) and froze the public-API contract exemption lists in a test, so a new exemption needs a reviewed diff (closes #357).
 ### Added
+- Gift readers take `dayfirst=True` (`read_gifts`, `read_gift_rows`, every `*_to_features` and `civicrm_contributions_to_features`) and `philanthropy features`, `check` and `train` take `--dayfirst`, so a UK, Irish or Australian export reads `03/01/2025` as 3 January instead of 1 March. The slash-date warning flips with it: it fires on a second field above 12 under `dayfirst`, and now names the flag when it fires on a first field above 12 without it. Default behaviour is unchanged (refs #397, part 1).
+- `philanthropy.ingest.givebutter_transactions_to_features()` and
+  `read_givebutter_transactions()` add a Givebutter "All Transactions" export
+  preset, also reachable as `read_gifts(..., source="givebutter")` and
+  `read_gift_rows`. It keeps `succeeded` rows by default (dropping `authorized`,
+  `canceled` and `failed`), reads the gross `Amount` rather than `Donated`, and
+  keys donors by `Contact ID` with a lower-cased email fallback (refs #392).
+- `philanthropy.ingest.virtuous_gifts_to_features()` and `read_virtuous_gifts()`
+  add a Virtuous gift-export preset, also reachable as
+  `read_gifts(..., source="virtuous")` and `read_gift_rows`. It accepts the
+  CRM+ API names (`contactId`, `giftDate`, `amount`, `giftType`) and the
+  analytics `GIFTS` table names, and drops `Reversing Transaction` rows by
+  default. Virtuous keeps pledges and recurring schedules outside the gift
+  table, so there is no commitment row to double-count (closes #239).
+- New how-to page, "Check whether a donor score is calibrated": decile table with `calibration_curve` on a held-out fiscal year of `make_donor_panel`, and a sigmoid recalibration fitted on a separate fold with `FrozenEstimator` (closes #343).
+### Added
+- `philanthropy.visualisation.plot_score_explanation(explanation, row, ax=None)` draws one donor's rows from `explain_donor_scores` as a signed horizontal bar chart, ordered by rank (closes #345).
+- `philanthropy.ingest.engagement_mode_features()` counts a long activity log by CASE alumni-engagement mode (philanthropic, volunteer, experiential, communication) from a required `mode_map`, with an `as_of` cutoff, a `window_years` lookback, and `n_modes_engaged` / `engaged` columns. New how-to page, "Build alumni engagement features" (closes #394).
+
+## [0.11.0] - 2026-12-19
+
+### Added
+- New how-to page, "Use PhilanthroPy from R": reads a gift export, checks the
+  model against the rule, fits, scores and explains from `reticulate`, and
+  shows the CLI route with `system2`. Every snippet was run, and the page
+  covers the `L` suffix, factor-column and row-name traps (closes #398).
+- A "Try it in your browser" docs page (`docs/try/`) that runs the `check` verdict on a gift export entirely in the visitor's browser with Pyodide. The file is read with the File API and never uploaded. The page calls a private helper, `philanthropy._try.run_check_from_csv_text`, which prints the same lines as `philanthropy check` (the CLI's formatter is now shared as `_check_lines`). The page installs the wheel matching the docs build, so it works once a release containing the helper is on PyPI (closes #391).
 - `philanthropy.ingest.neon_donations_to_features()` and
   `read_neon_donations()` add a Neon CRM donation-export preset, also
   reachable as `read_gifts(..., source="neon")` and `read_gift_rows`. It
@@ -18,9 +74,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   training 1st-99th percentile, and categories the model never saw. Date
   columns are skipped. It only reports; the one error it raises is for
   duplicate column names (closes #344).
+- `philanthropy report` writes a one-page, self-contained HTML call list: the
+  top donors with a High / Medium / Low band by decile, plain-English reasons
+  taken from `explain_donor_scores`, an always-shown trust note, and an
+  optional drift warning with `--training` and donor names with `--names`.
+  Standard library only, no JavaScript. New how-to, "Make a call list
+  report" (closes #393).
 
 ### Documentation
 - The "Get your CRM export in" guide and the README now cover all ten CRM gift presets, adding tabs for Salesforce Nonprofit Cloud, Blackbaud CRM, Ellucian Advance, Little Green Light, and Neon CRM (closes #339).
+- New how-to, "Write a model audit": runs the beats-the-rule, fairness and
+  drift checks on `make_donor_panel(random_state=0)` and gives a fill-in
+  one-page audit template for boards and compliance reviewers. Linked from
+  the how-to index and the fairness and score-check how-tos.
+- `paper.md`: Research impact statement now reports the first third-party
+  deployment and the practitioner article that links the preprint; the
+  contributor count (56 merged pull requests from 20 contributors) and the
+  paper date are current. The dependency sentence now lists joblib and marks
+  matplotlib and seaborn as the optional `viz` extra, matching `pyproject.toml`. The AI usage
+  disclosure names the models used (Claude Opus 5, Sonnet 5, Fable 5.1,
+  Sonnet 5.5 and Opus 5.5).
 - New how-to, "Run the check on your own donor score": the five-step
   as-of check for any existing score, in-house or vendor, with a Python
   version of the gift roll-up and the top-10% ratio, and how it differs
@@ -41,6 +114,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   default `score="absolute"` the largest gifts land inside it far less
   often on all four real files. It points to `score="log"`, whose width
   grows with the amount, as the main fix, and to `groups=` as a weaker one.
+- New explanation page, "Using AI chat tools with donor data safely": what
+  never to paste into a chat tool, which PhilanthroPy outputs carry no donor
+  rows (importance, group fairness with small groups suppressed, drift), a
+  worked de-identified brief prompt built from `explain_donor_scores`, and a
+  vendor question checklist (closes #400).
 
 ### Fixed
 - Ingest: `read_gift_rows(source="ellucian_advance")` no longer returns zero rows when dates carry a receipt number, and soft-credit-only Advance rows are no longer counted as $0 gifts.
@@ -1596,7 +1674,8 @@ The API freeze. No code changes: 1.0.0 is a promise, not a feature.
 
 ### Notes
 The five 1.0 gates all hold at this commit: 0.7.0 published; the public-API
-contract test green with no exemption added since 0.7.0; no `deprecated_alias`
+contract test green, and no symbol that passed a contract check at 0.7.0 has
+since been exempted from it; no `deprecated_alias`
 anywhere in `philanthropy/`; `__version__ == importlib.metadata.version(...)`
 and `py.typed` in the wheel; every `__all__` symbol carries a tier and no Tier 1
 entry is mid-deprecation.

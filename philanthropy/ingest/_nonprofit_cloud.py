@@ -132,23 +132,17 @@ the donor Account.
 
 from __future__ import annotations
 
-import re
-import warnings
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import NONPROFIT_CLOUD, _received_rows
 
 __all__ = [
     "DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES",
@@ -169,67 +163,14 @@ __all__ = [
 #: punctuation, so one spelling here also matches ``"PAID"`` and ``"  paid  "``.
 DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES = ("Paid",)
 
-# Donor-key precedence: Nonprofit Cloud keys a GiftTransaction to a
-# Donor (individual, household, or organization account that represents
-# the donor) via DonorId. ContactId is secondary, pointing to the Contact
-# (the individual) associated with the transaction, via ContactId.
-# When an export carries both, prefer the Donor ID (see
-# _prefer_donor_key below).
-_DONOR_KEY_ALIASES = frozenset({"donor_id", "donorid"})
-_CONTACT_KEY_ALIASES = frozenset({"contact_id", "contactid"})
-
-# Nonprofit Cloud header normalisation, applied before the CiviCRM bridge's
-# own. Case and punctuation are already collapsed ("Transaction Date" ->
-# transaction_date), so this maps only the residue onto the canonical names.
-# Anything absent here falls through to the CiviCRM canonicaliser, which
-# already handles the labels the two systems happen to share ("Amount",
-# "Email", "First Name").
-_HEADER_ALIASES = {
-    # Donor: report label "Donor ID", raw API field DonorId. ContactId is
-    # the individual-level key associated with the transaction and is
-    # accepted as a fallback.
-    "donor_id": "contact_id",
-    "donorid": "contact_id",
-    "contact_id": "contact_id",
-    "contactid": "contact_id",
-    # Date: report label "Transaction Date", raw API field TransactionDate.
-    "transaction_date": "receive_date",
-    "transactiondate": "receive_date",
-    # Amount: report label "Current Amount", raw API field CurrentAmount. The
-    # "Current" prefix is material: GiftTransaction also carries
-    # OriginalAmount (the pre-adjustment figure) and RefundedAmount (what has
-    # been returned), and CurrentAmount is the net that Salesforce's own
-    # reports aggregate by.
-    "current_amount": "total_amount",
-    "currentamount": "total_amount",
-    # Gift type: report label "Gift Type", raw API field GiftType.
-    # NPC's GiftType is a restricted picklist (Individual, Organizational). It
-    # describes the type of donor, not the fund the gift is designated to. It
-    # is not mapped to `financial_type` and does not feed `distinct_financial_types`
-    # (see the module docstring's Notes section).
-    "gift_type": "gift_type",
-    "gifttype": "gift_type",
-    # Status: the column this module exists to read. Mapped to the neutral
-    # `status` canonical name rather than to `gift_type`, because NPC carries
-    # both a GiftType (Individual, Organizational) and a Status (Unpaid, Paid,
-    # ...), and collapsing them onto one column would lose information the
-    # inclusion filter needs to act on separately.
-    "status": "status",
-    "gift_transaction_status": "status",
-    "gifttransactionstatus": "status",
-}
-
-# Status-matching key: strip everything but letters and digits so "Paid"
-# and " PAID " collapse to one value, matching the NPSP bridge's
-# stage-matching and Raiser's Edge bridge's gift-type matching.
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def nonprofit_cloud_gifts_to_features(
     gifts: Union[Iterable[Mapping], pd.DataFrame],
     *,
     reference_date: Optional[Union[str, pd.Timestamp]] = None,
-    include_statuses: Optional[Sequence[str]] = DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES
+    include_statuses: Optional[Sequence[str]] = DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES,
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Nonprofit Cloud GiftTransaction export into donor features.
 
@@ -271,6 +212,10 @@ def nonprofit_cloud_gifts_to_features(
         (it stays ``Paid``), so a partially refunded gift is kept by default
         and contributes its net ``CurrentAmount``; only a full refund moves the
         row to ``Fully Refunded``, which the default drops.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -319,49 +264,8 @@ def nonprofit_cloud_gifts_to_features(
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
-
-
-def _nonprofit_cloud_received_rows(
-    gifts: Union[Iterable[Mapping], pd.DataFrame],
-    include_statuses: Optional[Sequence[str]] = DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES,
-) -> pd.DataFrame:
-    """Normalise a Nonprofit Cloud GiftTransaction export and keep only
-    the rows recording money received, the rows
-    :func:`nonprofit_cloud_gifts_to_features` counts.
-
-    Shared with the CLI's raw gift log so both count the same gifts.
-    """
-    df = _normalise_headers(_prefer_donor_key(_to_frame(gifts)), _canonical_nonprofit_cloud)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Nonprofit Cloud GiftTransaction export is missing {missing}. "
-            f"Export the 'Donor ID' (or 'Contact ID'), 'Transaction Date' "
-            f"and 'Current Amount' fields (Salesforce API: DonorId, "
-            f"TransactionDate, CurrentAmount); got {sorted(df.columns)}."
-        )
-
-    if include_statuses:
-        if "status" in df.columns:
-            wanted = {_status_key(s) for s in include_statuses}
-            keys = df["status"].map(_status_key)
-            df = df[(keys == "") | keys.isin(wanted)]
-        else:
-            warnings.warn(
-                f"Nonprofit Cloud GiftTransaction export has no Status column, "
-                f"so include_statuses={tuple(include_statuses)!r} could not be "
-                f"applied: a GiftCommitment's unpaid and non-paid schedules (if "
-                f"present) are summed alongside the receipts that have actually "
-                f"landed, which counts money that has not yet been given. Add "
-                f"the 'Status' field to the export.",
-                stacklevel=3,
-            )
-    return df
 
 
 def read_nonprofit_cloud_gifts(path: Union[str, Path]) -> pd.DataFrame:
@@ -400,35 +304,16 @@ def read_nonprofit_cloud_gifts(path: Union[str, Path]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
-def _canonical_nonprofit_cloud(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
 
 
-def _prefer_donor_key(df: pd.DataFrame) -> pd.DataFrame:
-    """Resolve which column is the donor key when an export has both.
+def _nonprofit_cloud_received_rows(
+    gifts: Union[Iterable[Mapping], pd.DataFrame],
+    include_statuses: Optional[Sequence[str]] = DEFAULT_INCLUDED_GIFT_TRANSACTION_STATUSES,
+) -> pd.DataFrame:
+    """Normalise a Nonprofit Cloud GiftTransaction export and keep only
+    the rows recording money received, the rows
+    :func:`nonprofit_cloud_gifts_to_features` counts.
 
-    Nonprofit Cloud keys a ``GiftTransaction`` to the donor account (a person
-    Account, household Account, or an organization Account) via ``DonorId`` and
-    to the Contact associated with the transaction via ``ContactId``. For the
-    donor-level aggregation this frame produces, the donor account is the intended
-    key. Without this, an export carrying both columns would have them collapse onto
-    the same ``contact_id`` name and ``_normalise_headers`` would silently keep
-    whichever one happens to come first in the export's column order. Drop the Contact
-    column(s) first instead, so the donor key is always the Donor when both are present.
+    Shared with the CLI's raw gift log so both count the same gifts.
     """
-    if df.empty:
-        return df
-    raw_keys = {c: _NON_ALNUM.sub("_", str(c).strip().lower()).strip("_") for c in df.columns}
-    has_donor = any(k in _DONOR_KEY_ALIASES for k in raw_keys.values())
-    has_contact = any(k in _CONTACT_KEY_ALIASES for k in raw_keys.values())
-    if has_donor and has_contact:
-        drop_cols = [c for c, k in raw_keys.items() if k in _CONTACT_KEY_ALIASES]
-        df = df.drop(columns=drop_cols)
-    return df
-
-
-def _status_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
+    return _received_rows(NONPROFIT_CLOUD, gifts, include_statuses)

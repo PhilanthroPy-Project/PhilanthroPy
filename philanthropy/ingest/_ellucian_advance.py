@@ -36,23 +36,17 @@ against the ``tms_pledge_type`` and ``tms_transaction_type`` tables, so pass
 from __future__ import annotations
 
 import re
-import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_amount,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import ELLUCIAN_ADVANCE, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES",
@@ -77,22 +71,6 @@ DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES = (
     "Verbal Pledge",
 )
 
-_HEADER_ALIASES = {
-    # Entity Profile looks constituents up by "entity ID" or "ID number". A
-    # bare "ID" is left out: in a transaction export it may be the receipt.
-    "entity_id": "contact_id",
-    "entityid": "contact_id",
-    "id_number": "contact_id",
-    # Transaction List column names.
-    "date": "receive_date",
-    "legal": "total_amount",
-    "legal_amount": "total_amount",
-    "type": "gift_type",
-    "transaction_type": "gift_type",
-    "allocation": "financial_type",
-}
-
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 _DONOR_TYPE_SUFFIX = re.compile(r"\s*\([^)]*\)\s*$")
 _RECEIPT_SUFFIX = re.compile(r"\s*#.*$")
 
@@ -104,6 +82,7 @@ def ellucian_advance_gifts_to_features(
     exclude_transaction_types: Sequence[str] | None = (
         DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
     ),
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate an Ellucian CRM Advance transaction export into donor features.
 
@@ -131,6 +110,10 @@ default=DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
         drops ``Straight Pledge (Primary)`` and ``Straight Pledge (Joint)``.
         ``None`` or an empty sequence disables the filter and sums every
         row, pledges included.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -172,7 +155,7 @@ default=DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 
@@ -187,19 +170,6 @@ def read_ellucian_advance_gifts(path: str | Path) -> pd.DataFrame:
     return read_civicrm_contributions(path)
 
 
-def _canonical_ellucian_advance(header: str) -> str:
-    """Return the canonical name for an Advance export header."""
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
-
-
-def _transaction_type_key(value: object) -> str:
-    """Drop the parenthesised donor type, then collapse case and punctuation."""
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", _DONOR_TYPE_SUFFIX.sub("", str(value)).lower())
-
-
 def _ellucian_advance_received_rows(
     gifts: Iterable[Mapping] | pd.DataFrame,
     exclude_transaction_types: Sequence[str] | None = DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES,
@@ -210,40 +180,4 @@ def _ellucian_advance_received_rows(
 
     Shared with the CLI's raw gift log so both count the same gifts.
     """
-    df = _normalise_headers(_to_frame(gifts), _canonical_ellucian_advance)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Ellucian CRM Advance transaction export is missing {missing}. "
-            f"Export the 'Entity ID', 'Date' and 'Legal' fields; got "
-            f"{sorted(df.columns)}."
-        )
-
-    if exclude_transaction_types:
-        if "gift_type" in df.columns:
-            unwanted = {_transaction_type_key(t) for t in exclude_transaction_types}
-            keys = df["gift_type"].map(_transaction_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                f"Ellucian CRM Advance transaction export has no Type column, "
-                f"so exclude_transaction_types="
-                f"{tuple(exclude_transaction_types)!r} could not be applied: "
-                f"pledge commitments, if present, are summed alongside the "
-                f"payments made against them. Add the 'Type' field to the "
-                f"export.",
-                stacklevel=3,
-            )
-
-    # A soft-credit-only row (blank or zero Legal) records no money from
-    # this entity; counting it would add a $0 gift and move last_gift_date.
-    legal = _to_amount(df["total_amount"])
-    df = df[legal.notna() & (legal != 0)]
-    return df.assign(
-        receive_date=df["receive_date"].map(
-            lambda v: _RECEIPT_SUFFIX.sub("", v) if isinstance(v, str) else v
-        )
-    )
+    return _received_rows(ELLUCIAN_ADVANCE, gifts, exclude_transaction_types)

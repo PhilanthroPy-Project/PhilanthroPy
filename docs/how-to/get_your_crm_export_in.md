@@ -126,6 +126,34 @@ so treat them as a starting point, not exact click-by-click instructions.
     path instead of a list of rows: `read_gifts("gifts.csv",
     source="donorperfect")`.
 
+=== "Givebutter"
+
+    Export **Transactions > Export > All Transactions** as CSV. Use "All
+    Transactions", not the item-breakdown variant.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Contact ID` (else `Email`) | `contact_id` | required. A row with no contact id is keyed by its lower-cased email, so one person with two emails counts as two donors |
+    | `Transaction Date (UTC)` | `receive_date` | required |
+    | `Amount` | `total_amount` | required. The gross amount the donor gave; `Fee` and `Donated` (after fees) are not read |
+    | `Status Friendly` | filtered via `include_statuses` | only `succeeded` counts by default; `authorized`, `canceled` and `failed` are dropped |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    rows = [
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-01-10",
+         "Amount": "50.00", "Status Friendly": "succeeded"},
+        {"Contact ID": "7", "Transaction Date (UTC)": "2025-02-10",
+         "Amount": "50.00", "Status Friendly": "failed"},
+    ]
+    features = read_gifts(rows, source="givebutter")
+    print(features.loc["7", "total_gift_amount"])  # 50.0: the failed charge is excluded
+    ```
+
+    Refunds are not subtracted: the export documents only a `Refund Date
+    (UTC)` column, not how a refunded row's status or amount reads.
+
 === "CiviCRM"
 
     Export a contribution search result (**Search > Find Contributions**,
@@ -268,6 +296,28 @@ For a real export, pass its path: `read_gift_rows("gifts.csv", source="raisers_e
 
 The source's filter option passes through the same way, for example
 `read_gift_rows("gifts.csv", source="npsp", include_stages=("Closed Won",))`.
+
+## Dates outside the US
+
+A slash date such as `03/01/2025` is read month-first by default, so it
+becomes 1 March. A UK, Irish, Australian or other day-first export means 3
+January. Pass `dayfirst=True` to `read_gifts` and `read_gift_rows` (and
+`--dayfirst` to `philanthropy features`, `check` and `train`) to read slash
+dates day-first. ISO dates (`2025-01-03`) read the same either way.
+
+```python
+from philanthropy.ingest import read_gifts
+
+rows = [{"contact_id": "1", "receive_date": "03/01/2025", "total_amount": "50"}]
+features = read_gifts(rows, source="civicrm", dayfirst=True, statuses=None)
+print(features.loc["1", "first_gift_date"])  # 2025-01-03
+```
+
+A file where every date happens to be `12/xx/yyyy` or earlier reads cleanly
+either way, so the library cannot tell the two apart. It only warns when a
+date proves the other reading: a first field above 12 when you did not pass
+`dayfirst`, a second field above 12 when you did. Pass the flag whenever you
+know where the export came from.
 
 ## Next step
 

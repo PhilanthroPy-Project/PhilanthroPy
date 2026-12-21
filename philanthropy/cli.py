@@ -2,7 +2,7 @@
 philanthropy.cli
 ================
 A CSV-in / CSV-out command line for analysts who aren't primarily Python
-engineers. Five subcommands:
+engineers. Subcommands:
 
     philanthropy features --source raisers_edge --data gifts.csv --out features.csv
     philanthropy train    --data features.csv --target is_major_donor \\
@@ -10,6 +10,7 @@ engineers. Five subcommands:
     philanthropy score    --model model.joblib --data prospects.csv --out scores.csv
     philanthropy validate --model model.joblib --data holdout.csv --target is_major_donor
     philanthropy check    --task lapse --source npsp --data gifts.csv
+    philanthropy report   --model model.joblib --data features.csv --out report.html
 
 `features` rolls a raw CRM gift export up into the donor-level table the models
 consume, so the path from an export to a scored CSV needs no Python. It does not
@@ -29,6 +30,8 @@ scored CSV, not a saved model bundle.
 `check` runs `philanthropy.model_selection.compare_to_rule` on a raw gift
 export: it tests the model against fixed simple rules on the file's own last
 complete fiscal year and prints the verdict and which list to use.
+`report` writes the top donors as a one-page HTML call list with a score band
+and plain-English reasons each. The page is a donor list: treat it like one.
 """
 
 from __future__ import annotations
@@ -119,7 +122,7 @@ def _read_activities(activity_specs: Sequence[str]) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def _read_raw_gifts(source: str, path: str) -> pd.DataFrame:
+def _read_raw_gifts(source: str, path: str, dayfirst: bool = False) -> pd.DataFrame:
     """Read a raw CRM gift export as ``donor_id`` / ``gift_date`` /
     ``gift_amount`` rows, the shape ``score_leadership_prospects`` and
     ``compare_to_rule`` need, through :func:`philanthropy.ingest.read_gift_rows`,
@@ -130,7 +133,7 @@ def _read_raw_gifts(source: str, path: str) -> pd.DataFrame:
 
     ensure_local_path(path, "data")
     try:
-        return read_gift_rows(path, source=source)
+        return read_gift_rows(path, source=source, dayfirst=dayfirst)
     except ValueError as exc:  # unknown source
         raise SystemExit(str(exc))
     except FileNotFoundError:
@@ -229,7 +232,7 @@ def _cmd_train_leadership(args: argparse.Namespace) -> None:
 
     from .models import score_leadership_prospects
 
-    gifts = _read_raw_gifts(args.source, args.data)
+    gifts = _read_raw_gifts(args.source, args.data, getattr(args, "dayfirst", False))
     activities = _read_activities(args.activity) if args.activity else None
 
     donors = None
@@ -355,7 +358,9 @@ def _cmd_features(args: argparse.Namespace) -> None:
 
     ensure_local_path(args.data, "data")
     try:
-        features = ingest.read_gifts(args.data, source=args.source)
+        features = ingest.read_gifts(
+            args.data, source=args.source, dayfirst=getattr(args, "dayfirst", False)
+        )
     except FileNotFoundError:
         raise SystemExit(f"Data file not found: {args.data}")
     except KeyError as exc:
@@ -381,10 +386,13 @@ def _cmd_features(args: argparse.Namespace) -> None:
         out.to_csv(sys.stdout, index=False)
 
 
-def _cmd_check(args: argparse.Namespace) -> None:
+def _check_lines(args: argparse.Namespace) -> List[str]:
+    """The lines ``check`` prints. Shared with the browser page's helper
+    (``philanthropy._try``) so the two cannot word the verdict differently.
+    """
     from .model_selection import compare_to_rule
 
-    gifts = _read_raw_gifts(args.source, args.data)
+    gifts = _read_raw_gifts(args.source, args.data, getattr(args, "dayfirst", False))
     r = compare_to_rule(
         gifts,
         task=args.task,
@@ -394,21 +402,76 @@ def _cmd_check(args: argparse.Namespace) -> None:
         band=tuple(args.band),
         random_state=args.random_state,
     )
-    print(f"verdict: {r['verdict']}")
-    print(f"use: {'the model' if r['method'] == 'model' else 'the rule'}")
+    lines = [
+        f"verdict: {r['verdict']}",
+        f"use: {'the model' if r['method'] == 'model' else 'the rule'}",
+    ]
     if r["rule"] is None:  # can't test: nothing was scored
-        return
-    print(f"rule: {r['rule']} (best of {r['n_rules_tried']})")
-    print(f"test fiscal year: {r['test_fiscal_year']} "
-          f"({r['n_train']} training rows, {r['n_test']} test rows)")
+        return lines
+    lines.append(f"rule: {r['rule']} (best of {r['n_rules_tried']})")
+    lines.append(f"test fiscal year: {r['test_fiscal_year']} "
+                 f"({r['n_train']} training rows, {r['n_test']} test rows)")
 
     def num(v: Optional[float]) -> str:
         return "not fit" if v is None else f"{v:.3f}"
 
-    print(f"{r['metric']}: model {num(r['model_value'])}, rule {num(r['rule_value'])}")
+    lines.append(f"{r['metric']}: model {num(r['model_value'])}, "
+                 f"rule {num(r['rule_value'])}")
     ci = r["difference_ci"]
-    print("model - rule, 95% interval: "
-          + ("none" if ci is None else f"{ci[0]:.3f} to {ci[1]:.3f}"))
+    lines.append("model - rule, 95% interval: "
+                 + ("none" if ci is None else f"{ci[0]:.3f} to {ci[1]:.3f}"))
+    return lines
+
+
+def _cmd_check(args: argparse.Namespace) -> None:
+    for line in _check_lines(args):
+        print(line)
+
+
+def _cmd_report(args: argparse.Namespace) -> None:
+    from ._report import render_report
+    from .inspection import compare_to_training, explain_donor_scores
+
+    bundle = _load_bundle(args.model)
+    model = bundle["model"]
+    features = _bundle_features(args, bundle)
+    df = _read_csv(args.data)
+    _require_columns(df, features, args.data)
+    ids = df["contact_id"].astype(str) if "contact_id" in df.columns else pd.Series(
+        df.index.astype(str), index=df.index
+    )
+    if ids.duplicated().any():
+        raise SystemExit(f"{args.data} has duplicate contact_id values; one row per donor is needed.")
+    X = df[features].set_axis(ids)
+    scores = pd.Series(_score_array(model, X), index=ids)
+
+    train = None
+    if args.training:
+        train = _read_csv(args.training)
+        _require_columns(train, features, args.training)
+        train = train[features]
+    # "Typical donor" is the training median when given, else the scored file's.
+    method = "predict_affinity_score" if hasattr(model, "predict_affinity_score") else "predict_proba"
+    top_ids = scores.sort_values(ascending=False, kind="stable").head(args.top).index
+    reasons = explain_donor_scores(
+        model, X.loc[top_ids], method, baseline=X if train is None else train, top_k=3
+    )
+
+    names = None
+    if args.names:
+        nm = _read_csv(args.names)
+        _require_columns(nm, ["contact_id", "display_name"], args.names)
+        names = dict(zip(nm["contact_id"].astype(str), nm["display_name"].astype(str)))
+
+    drift = compare_to_training(train, X.reset_index(drop=True)) if train is not None else None
+    note = f"Training file given: {len(train)} rows." if train is not None else None
+    page = render_report(
+        scores, reasons, names=names, drift=drift, verdict=args.verdict,
+        top=args.top, training_note=note,
+    )
+    with open(args.out, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    print(f"Wrote call list of {min(args.top, len(scores))} donors to {args.out}")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -448,6 +511,8 @@ def _build_parser() -> argparse.ArgumentParser:
     features.add_argument(
         "--data", required=True, help="gift export CSV, or a directory of them"
     )
+    features.add_argument("--dayfirst", action="store_true",
+                          help="read slash dates day-first (03/01/2025 is 3 January), for UK and other non-US exports")
     features.add_argument(
         "--activity", action="append", default=[], metavar="TYPE=PATH",
         help="an activity log CSV tagged with its type, e.g. event=events.csv; "
@@ -474,6 +539,8 @@ def _build_parser() -> argparse.ArgumentParser:
     train.add_argument("--random-state", type=int, default=0, dest="random_state")
     train.add_argument("--source", default=None, choices=GIFT_SOURCES,
                         help="which CRM the gift export came from (leadership)")
+    train.add_argument("--dayfirst", action="store_true",
+                        help="read slash dates day-first (03/01/2025 is 3 January) in a raw gift export")
     train.add_argument("--threshold", type=float, default=1000.0,
                         help="leadership-giving level an upgrade crosses into (leadership)")
     train.add_argument("--band", type=float, nargs=2, default=(100.0, 999.0),
@@ -536,6 +603,8 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--source", required=True, choices=GIFT_SOURCES,
                         help="which CRM the gift export came from")
     check.add_argument("--data", required=True, help="raw gift export CSV")
+    check.add_argument("--dayfirst", action="store_true",
+                        help="read slash dates day-first (03/01/2025 is 3 January), for UK and other non-US exports")
     check.add_argument("--threshold", type=float, default=1000.0,
                         help="leadership-giving level an upgrade crosses into (upgrade)")
     check.add_argument("--band", type=float, nargs=2, default=(100.0, 999.0),
@@ -547,6 +616,35 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="ignore gifts after this date (default: the latest gift date)")
     check.add_argument("--random-state", type=int, default=0, dest="random_state")
     check.set_defaults(func=_cmd_check)
+
+    report = sub.add_parser(
+        "report",
+        help="Write a one-page HTML call list with plain-English reasons.",
+        description=(
+            "Score a features CSV and write the top donors as one HTML page: "
+            "a High/Medium/Low band by decile, two or three reasons taken "
+            "from explain_donor_scores, and a note on how far to trust the "
+            "list. The page contains donor ids (and names with --names); "
+            "store and share it like a donor list. Nothing leaves your machine."
+        ),
+    )
+    report.add_argument(
+        "--model", required=True,
+        help="saved model bundle (.joblib). WARNING: a bundle is unpickled on "
+        "load and can execute arbitrary code; only load bundles you trust.",
+    )
+    report.add_argument("--data", required=True, help="features CSV to score")
+    report.add_argument("--out", required=True, help="output HTML path")
+    report.add_argument("--top", type=int, default=50, help="donors to list (default: 50)")
+    report.add_argument("--features", default=None, help="override the bundle's features")
+    report.add_argument("--names", default=None,
+                        help="optional CSV of contact_id,display_name, joined into the page only")
+    report.add_argument("--training", default=None,
+                        help="the features CSV the model was trained on; adds a drift "
+                        "warning and is the 'typical donor' for the reasons")
+    report.add_argument("--verdict", default=None,
+                        help="the verdict line from `philanthropy check`, shown in the trust note")
+    report.set_defaults(func=_cmd_report)
 
     return parser
 

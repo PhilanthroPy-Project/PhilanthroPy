@@ -40,23 +40,17 @@ https://support.neoncrm.com/hc/en-us/articles/218528707-Pledges
 
 from __future__ import annotations
 
-import re
-import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 import pandas as pd
 
 from ._civicrm import (
-    _NON_ALNUM,
-    _REQUIRED,
-    _canonical,
     _empty_feature_frame,
-    _normalise_headers,
-    _to_frame,
     civicrm_contributions_to_features,
     read_civicrm_contributions,
 )
+from ._presets import NEON, _received_rows
 
 __all__ = [
     "DEFAULT_EXCLUDED_NEON_DONATION_TYPES",
@@ -73,20 +67,6 @@ DEFAULT_EXCLUDED_NEON_DONATION_TYPES = (
     "Match Pledge",
 )
 
-_HEADER_ALIASES = {
-    # API v2 Donation object field names (``accountId`` normalises to
-    # ``accountid``; ``amount`` is already canonical).
-    "accountid": "contact_id",
-    "date": "receive_date",
-    "fund": "financial_type",
-    # Report-builder labels for the same fields.
-    "account_id": "contact_id",
-    "donation_date": "receive_date",
-    "donation_amount": "total_amount",
-    "donation_type": "gift_type",
-}
-
-_NON_ALNUM_ALL = re.compile(r"[^a-z0-9]+")
 
 
 def neon_donations_to_features(
@@ -96,6 +76,7 @@ def neon_donations_to_features(
     exclude_donation_types: Sequence[str] | None = (
         DEFAULT_EXCLUDED_NEON_DONATION_TYPES
     ),
+    dayfirst: bool = False,
 ) -> pd.DataFrame:
     """Aggregate a Neon CRM donation export into donor-level features.
 
@@ -119,6 +100,10 @@ DEFAULT_EXCLUDED_NEON_DONATION_TYPES
         Donation types to drop before aggregation, matched ignoring case,
         spacing and punctuation. The default drops ``Pledge`` and
         ``Match Pledge``. ``None`` or an empty sequence keeps every row.
+    dayfirst : bool, default=False
+        Read slash-separated dates day-first, so ``03/01/2025`` is 3 January
+        (UK, Irish, Australian and most non-US exports). ISO dates such as
+        ``2025-01-03`` are unaffected. See :func:`civicrm_contributions_to_features`.
 
     Returns
     -------
@@ -158,7 +143,7 @@ DEFAULT_EXCLUDED_NEON_DONATION_TYPES
     if df.empty:
         return _empty_feature_frame()
     return civicrm_contributions_to_features(
-        df, reference_date=reference_date, statuses=None
+        df, reference_date=reference_date, statuses=None, dayfirst=dayfirst
     )
 
 
@@ -190,17 +175,6 @@ def read_neon_donations(path: str | Path) -> pd.DataFrame:
     return read_civicrm_contributions(path)
 
 
-def _canonical_neon(header: str) -> str:
-    key = _NON_ALNUM.sub("_", str(header).strip().lower()).strip("_")
-    return _HEADER_ALIASES.get(key) or _canonical(header)
-
-
-def _donation_type_key(value: object) -> str:
-    if value is None or value is pd.NA or value != value:  # None, NaN, pd.NA
-        return ""
-    return _NON_ALNUM_ALL.sub("", str(value).strip().lower())
-
-
 def _neon_received_rows(
     donations: Iterable[Mapping] | pd.DataFrame,
     exclude_donation_types: Sequence[str] | None = (
@@ -213,30 +187,4 @@ def _neon_received_rows(
     Shared with :func:`~philanthropy.ingest.read_gift_rows` so both count the
     same gifts.
     """
-    df = _normalise_headers(_to_frame(donations), _canonical_neon)
-    if df.empty:
-        return df
-
-    missing = [col for col in _REQUIRED if col not in df.columns]
-    if missing:
-        raise KeyError(
-            f"Neon donation export is missing {missing}. Export the "
-            f"'Account ID', 'Donation Date' and 'Donation Amount' fields; "
-            f"got {sorted(df.columns)}."
-        )
-
-    if exclude_donation_types:
-        if "gift_type" in df.columns:
-            unwanted = {_donation_type_key(t) for t in exclude_donation_types}
-            keys = df["gift_type"].map(_donation_type_key)
-            df = df[~keys.isin(unwanted)]
-        else:
-            warnings.warn(
-                f"Neon donation export has no donation type column, so "
-                f"exclude_donation_types={tuple(exclude_donation_types)!r} "
-                f"could not be applied: pledge commitments, if present, are "
-                f"summed alongside payments made against them. Add the "
-                f"'Donation Type' field to the export.",
-                stacklevel=3,
-            )
-    return df
+    return _received_rows(NEON, donations, exclude_donation_types)

@@ -1,5 +1,5 @@
 ---
-title: 'PhilanthroPy: A scikit-learn-native toolkit for leakage-safe donor analytics in nonprofit and academic medical center fundraising'
+title: 'PhilanthroPy: A scikit-learn-native toolkit for leakage-safe research on donor behaviour from administrative giving records'
 tags:
   - Python
   - scikit-learn
@@ -21,13 +21,14 @@ bibliography: paper.bib
 
 # Summary
 
-PhilanthroPy is a scikit-learn-native Python library for predictive fundraising
-analytics at nonprofits and academic medical center (AMC) foundations. It covers
-the workflow used by advancement and development offices: CRM cleaning,
-wealth-screening imputation, RFM summarisation, donor-propensity and major-gift
-scoring, lapse prediction, planned-giving intent, share-of-wallet estimation,
-and revenue forecasting, exposed as `fit`/`transform`/`predict` estimators that
-compose inside `sklearn.pipeline.Pipeline`. The one exception is
+PhilanthroPy is a scikit-learn-native library for studying how far
+donor behaviour can be predicted from the administrative giving records of
+nonprofits and academic medical center (AMC) foundations, and how much
+reported model accuracy is a timing artifact. Its estimators cover CRM
+cleaning, wealth-screening imputation, RFM summarisation, donor-propensity and
+major-gift scoring, lapse prediction, planned-giving intent, share-of-wallet
+estimation, and revenue forecasting, and compose inside
+`sklearn.pipeline.Pipeline`. The one exception is
 `RFMTransformer`, which aggregates gift rows to one row per donor and so runs
 before the pipeline.
 

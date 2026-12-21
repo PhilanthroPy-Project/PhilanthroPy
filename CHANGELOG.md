@@ -239,8 +239,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   silently fit a different model.
 
 ### Documentation
-
-
 - `read_gifts`' docstring points at `GIFT_SOURCES` instead of naming some of
   the sources, and the `GIFT_SOURCES` and registry comments no longer refer
   to CLI code (closes #360).

@@ -91,6 +91,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   report" (closes #393).
 
 ### Documentation
+- The "Get your CRM export in" guide and the README now cover all ten CRM gift presets, adding tabs for Salesforce Nonprofit Cloud, Blackbaud CRM, Ellucian Advance, Little Green Light, and Neon CRM (closes #339).
 - New how-to, "Write a model audit": runs the beats-the-rule, fairness and
   drift checks on `make_donor_panel(random_state=0)` and gives a fill-in
   one-page audit template for boards and compliance reviewers. Linked from

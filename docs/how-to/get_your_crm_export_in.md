@@ -1,7 +1,7 @@
 # Get your CRM export in
 
 One call, `read_gifts(path_or_rows, source=...)`, turns a gift export from
-any of the five CRMs below into the donor-level feature table every model
+any of the ten tabs below into the donor-level feature table every model
 in this library expects. Pick your CRM's tab for the exact column mapping
 and a runnable example; export steps vary by CRM configuration and version,
 so treat them as a starting point, not exact click-by-click instructions.
@@ -184,6 +184,91 @@ so treat them as a starting point, not exact click-by-click instructions.
     A real export is a CSV file with these same column headers; pass its
     path instead of a list of rows: `read_gifts("gifts.csv",
     source="civicrm")`.
+
+=== "Salesforce Nonprofit Cloud"
+
+    Export **GiftTransaction** rows with the donor key, transaction date, amount, and status columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Donor ID` (or `DonorId`, `AccountId`, `ContactId`) | `contact_id` | required |
+    | `Transaction Date` | `receive_date` | required |
+    | `Current Amount` | `total_amount` | required |
+    | `Status` | filtered via `statuses` | only `Paid` counts by default; `Pending` and `Failed` are excluded (rows with a blank Status are kept) |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gift_transactions.csv", source="nonprofit_cloud")
+    ```
+
+=== "Blackbaud CRM"
+
+    Export revenue rows with the constituent ID, revenue type, date, and amount columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Constituent ID` | `contact_id` | required |
+    | `Date` | `receive_date` | required |
+    | `Amount` | `total_amount` | required |
+    | `Revenue Type` (or `Type`) | filtered via `revenue_types` | only `Payment` counts by default; `Pledge`, `Recurring gift`, `Matching gift claim`, and `Planned gift` are excluded (rows with a blank Revenue Type are kept) |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("revenue.csv", source="blackbaud_crm")
+    ```
+
+=== "Ellucian Advance"
+
+    Export Transaction List rows with the entity ID, date, legal amount, and type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Entity ID` (or `ID Number`) | `contact_id` | required |
+    | `Date` | `receive_date` | required |
+    | `Legal` | `total_amount` | required |
+    | `Type` | filtered via `exclude_gift_types` | pledge commitments are excluded by default (`Straight Pledge`, `Bequest Intention`, `Bequest Expectancy`, `EFT`, `Payroll Deduction`, `Telefund Pledge`, `Verbal Pledge`); `Pledge Payment` rows are kept |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gifts.csv", source="ellucian_advance")
+    ```
+
+=== "Little Green Light"
+
+    Export gift rows with the constituent ID, gift date, amount, and gift type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `LGL Constituent ID` | `contact_id` | required |
+    | `Gift date` | `receive_date` | required |
+    | `Amount` | `total_amount` | required |
+    | `Gift type` | filtered via `exclude_gift_types` | only `Pledge` is excluded by default; `Pledge payment` rows are kept |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("gifts.csv", source="little_green_light")
+    ```
+
+=== "Neon CRM"
+
+    Export donation rows with the account ID, donation date, donation amount, and donation type columns, saved as CSV.
+
+    | Your column | Maps to | Notes |
+    |---|---|---|
+    | `Account ID` | `contact_id` | required |
+    | `Donation Date` | `receive_date` | required |
+    | `Donation Amount` | `total_amount` | required |
+    | `Donation Type` | filtered via `exclude_gift_types` | `Pledge` and `Match Pledge` are excluded by default; `Pledge Payment` and `Match Pledge Payment` rows are kept |
+
+    ```python
+    from philanthropy.ingest import read_gifts
+
+    features = read_gifts("donations.csv", source="neon")
+    ```
 
 ## One row per gift instead of per donor
 

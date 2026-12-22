@@ -191,6 +191,39 @@ _BLOOMERANG_ALIASES = {
     "fund_name": "financial_type",
 }
 
+_BEACON_PAID_TRUE = frozenset({"yes", "true", "1", "y", "paid", "checked"})
+
+
+def _beacon_finish(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+
+    # 1. Paid? filter: drop unticked rows; warn if the column is missing.
+    if "paid" in df.columns:
+        keys = df["paid"].map(_type_key)
+        df = df[keys.isin(_BEACON_PAID_TRUE)]
+        if df.empty:
+            return df
+    else:
+        warnings.warn(
+            "Beacon payment export has no 'Paid?' column, so unpaid rows "
+            "(e.g. pledges, grants not yet received, or automatic standing "
+            "order payments) could not be dropped. Add the 'Paid?' field "
+            "to the export.",
+            stacklevel=4,
+        )
+
+    # 2. Subtract Amount refunded from Amount and drop fully refunded / zero rows.
+    amount = _to_amount(df["total_amount"])
+    if "amount_refunded" in df.columns:
+        refunded = _to_amount(df["amount_refunded"]).fillna(0.0)
+        net = amount - refunded
+    else:
+        net = amount
+
+    df = df.assign(total_amount=net)
+    return df[net.notna() & (net > 0)]
+
 _BEACON_ALIASES = {
     # Hard-credit donor key on the Beacon Payments record type.
     "payer": "contact_id",
@@ -198,6 +231,10 @@ _BEACON_ALIASES = {
     "payment_date": "receive_date",
     # Amount ("amount" is already canonical in the CiviCRM canonicaliser).
     "amount": "total_amount",
+    # Refunded amount subtracted from Amount in _beacon_finish.
+    "amount_refunded": "amount_refunded",
+    # Paid? checkbox used to drop unconfirmed payments in _beacon_finish.
+    "paid": "paid",
     # Payment classification (e.g. "Donation").
     "type": "gift_type",
     "payment_type": "gift_type",
@@ -217,6 +254,7 @@ BEACON = _Preset(
         "exclude_payment_types={types!r} could not be applied. "
         "Add the 'Type' field to the export."
     ),
+    finish=_beacon_finish,
 )
 # Entry-type matching key: strip everything but letters and digits so
 # "Pledge Payment" and "PledgePayment" collapse to one value.

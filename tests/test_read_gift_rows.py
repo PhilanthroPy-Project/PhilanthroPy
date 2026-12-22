@@ -1,4 +1,4 @@
-"""
+﻿"""
 tests/test_read_gift_rows.py
 """
 
@@ -95,6 +95,10 @@ _EXPORTS = {
         "1,2024-02-10,100,succeeded",
         "2,2025-03-10,60,succeeded",
         "2,not a date,70,succeeded",
+    ),
+    "beacon": (
+        "Payer,Payment date,Amount,Type",
+        "1,2024-01-10,1000,Donation",
     ),
     "virtuous": (
         "contactId,giftDate,amount,giftType",

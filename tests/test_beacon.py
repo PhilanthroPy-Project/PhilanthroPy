@@ -13,12 +13,12 @@ from philanthropy.ingest import (
 )
 from philanthropy.ingest._civicrm import _FEATURE_DTYPES
 
-_HEADER = "Payer,Payment date,Amount,Type,Fund,Email,First Name,Last Name"
+_HEADER = "Payer,Payment date,Amount,Paid?,Type,Fund,Email,First Name,Last Name"
 
 
-def _row(payer, date, amount, payment_type, *, fund="General",
+def _row(payer, date, amount, payment_type, *, paid="Yes", fund="General",
          email="", first="", last=""):
-    return f"{payer},{date},{amount},{payment_type},{fund},{email},{first},{last}"
+    return f"{payer},{date},{amount},{paid},{payment_type},{fund},{email},{first},{last}"
 
 
 def _export(*rows):
@@ -29,15 +29,15 @@ def _export(*rows):
 def payments():
     return [
         {"Payer": "88", "Payment date": "2025-01-10",
-         "Amount": "100.00", "Type": "Donation",
+         "Amount": "100.00", "Paid?": "Yes", "Type": "Donation",
          "Fund": "General", "Email": "ada@example.org.uk",
          "First Name": "Ada", "Last Name": "Lovelace"},
         {"Payer": "88", "Payment date": "2025-02-10",
-         "Amount": "250.00", "Type": "Donation",
+         "Amount": "250.00", "Paid?": "Yes", "Type": "Donation",
          "Fund": "Research", "Email": "ada@example.org.uk",
          "First Name": "Ada", "Last Name": "Lovelace"},
         {"Payer": "88", "Payment date": "2025-03-10",
-         "Amount": "50.00", "Type": "Membership",
+         "Amount": "50.00", "Paid?": "Yes", "Type": "Membership",
          "Fund": "Membership", "Email": "ada@example.org.uk",
          "First Name": "Ada", "Last Name": "Lovelace"},
     ]
@@ -68,9 +68,9 @@ def test_custom_exclude_payment_types_drops_matching_rows(payments):
 def test_exclusion_matching_ignores_case_spacing_and_punctuation(payment_type):
     rows = [
         {"Payer": "1", "Payment date": "2025-01-01",
-         "Amount": "50.00", "Type": payment_type},
+         "Amount": "50.00", "Paid?": "Yes", "Type": payment_type},
         {"Payer": "1", "Payment date": "2025-01-02",
-         "Amount": "25.00", "Type": "Donation"},
+         "Amount": "25.00", "Paid?": "Yes", "Type": "Donation"},
     ]
     feats = beacon_payments_to_features(
         rows, exclude_payment_types=("Membership Fee", "Membership")
@@ -81,16 +81,19 @@ def test_exclusion_matching_ignores_case_spacing_and_punctuation(payment_type):
 def test_payment_type_alias_is_accepted():
     rows = [
         {"Payer": "7", "Payment date": "2025-05-01", "Amount": "100.00",
-         "Payment type": "Donation", "Fund": "General"},
+         "Paid?": "Yes", "Payment type": "Donation", "Fund": "General"},
         {"Payer": "7", "Payment date": "2025-05-02", "Amount": "50.00",
-         "Payment type": "Event", "Fund": "Events"},
+         "Paid?": "Yes", "Payment type": "Event", "Fund": "Events"},
     ]
     feats = beacon_payments_to_features(rows, exclude_payment_types=("Event",))
     assert float(feats.loc["7", "total_gift_amount"]) == 100.0
 
 
 def test_missing_type_column_warns_only_when_excluding():
-    rows = [{"Payer": "1", "Payment date": "2025-01-01", "Amount": "10.00"}]
+    rows = [
+        {"Payer": "1", "Payment date": "2025-01-01",
+         "Amount": "10.00", "Paid?": "Yes"}
+    ]
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         beacon_payments_to_features(rows)
@@ -104,14 +107,14 @@ def test_missing_type_column_warns_only_when_excluding():
 
 def test_currency_formatted_amounts_parse():
     rows = [{"Payer": "1", "Payment date": "2025-01-01",
-             "Amount": "£1,250.00", "Type": "Donation"}]
+             "Amount": "£1,250.00", "Paid?": "Yes", "Type": "Donation"}]
     feats = beacon_payments_to_features(rows)
     assert float(feats.loc["1", "total_gift_amount"]) == 1250.0
 
 
 def test_dayfirst_reads_uk_dates():
     rows = [{"Payer": "1", "Payment date": "03/01/2025",
-             "Amount": "100.00", "Type": "Donation"}]
+             "Amount": "100.00", "Paid?": "Yes", "Type": "Donation"}]
     feats = beacon_payments_to_features(
         rows, reference_date="2025-01-10", dayfirst=True
     )
@@ -129,6 +132,53 @@ def test_fund_feeds_distinct_financial_types(payments):
     assert int(feats.loc["88", "distinct_financial_types"]) == 3
 
 
+def test_beacon_drops_unticked_paid_rows():
+    rows = [
+        {"Payer": "1", "Payment date": "2025-01-01", "Amount": "100",
+         "Paid?": "No", "Amount refunded": ""},
+        {"Payer": "2", "Payment date": "2025-01-02", "Amount": "50",
+         "Paid?": "Yes", "Amount refunded": ""},
+    ]
+    out = beacon_payments_to_features(rows)
+    assert list(out.index) == ["2"]
+    assert float(out.loc["2", "total_gift_amount"]) == 50.0
+
+
+def test_beacon_float_paid_one_is_kept_and_zero_or_nan_dropped():
+    rows = [
+        {"Payer": "1", "Payment date": "2025-01-01", "Amount": "100",
+         "Paid?": 1.0, "Amount refunded": ""},
+        {"Payer": "2", "Payment date": "2025-01-02", "Amount": "100",
+         "Paid?": 0.0, "Amount refunded": ""},
+        {"Payer": "3", "Payment date": "2025-01-03", "Amount": "100",
+         "Paid?": float("nan"), "Amount refunded": ""},
+    ]
+    out = beacon_payments_to_features(rows)
+    assert list(out.index) == ["1"]
+    assert float(out.loc["1", "total_gift_amount"]) == 100.0
+
+
+def test_beacon_full_and_partial_refunds():
+    rows = [
+        {"Payer": "1", "Payment date": "2025-01-01", "Amount": "100",
+         "Paid?": "Yes", "Amount refunded": "100"},
+        {"Payer": "2", "Payment date": "2025-01-02", "Amount": "100",
+         "Paid?": "Yes", "Amount refunded": "40"},
+    ]
+    out = beacon_payments_to_features(rows)
+    assert list(out.index) == ["2"]
+    assert float(out.loc["2", "total_gift_amount"]) == 60.0
+
+
+def test_beacon_missing_paid_column_warns():
+    rows = [
+        {"Payer": "1", "Payment date": "2025-01-01", "Amount": "100"},
+    ]
+    with pytest.warns(UserWarning, match="Paid\\?"):
+        out = beacon_payments_to_features(rows)
+    assert float(out.loc["1", "total_gift_amount"]) == 100.0
+
+
 def test_carries_identity_fields(payments):
     feats = beacon_payments_to_features(payments)
     assert feats.loc["88", "constituent_email"] == "ada@example.org.uk"
@@ -144,7 +194,7 @@ def test_empty_input_returns_a_typed_empty_frame():
 
 def test_every_row_filtered_out_returns_a_typed_empty_frame():
     rows = [{"Payer": "1", "Payment date": "2025-01-01",
-             "Amount": "50.00", "Type": "Membership"}]
+             "Amount": "50.00", "Paid?": "Yes", "Type": "Membership"}]
     feats = beacon_payments_to_features(
         rows, exclude_payment_types=("Membership",)
     )

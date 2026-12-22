@@ -200,8 +200,11 @@ def _beacon_finish(df: pd.DataFrame) -> pd.DataFrame:
 
     # 1. Paid? filter: drop unticked rows; warn if the column is missing.
     if "paid" in df.columns:
-        keys = df["paid"].map(_type_key)
-        df = df[keys.isin(_BEACON_PAID_TRUE)]
+        paid_col = df["paid"]
+        is_paid = paid_col.map(_type_key).isin(_BEACON_PAID_TRUE)
+        numeric_paid = pd.to_numeric(paid_col, errors="coerce")
+        is_paid = is_paid | numeric_paid.eq(1)
+        df = df[is_paid]
         if df.empty:
             return df
     else:

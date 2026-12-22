@@ -191,6 +191,33 @@ _BLOOMERANG_ALIASES = {
     "fund_name": "financial_type",
 }
 
+_BEACON_ALIASES = {
+    # Hard-credit donor key on the Beacon Payments record type.
+    "payer": "contact_id",
+    # Date field on the Beacon Payments record type.
+    "payment_date": "receive_date",
+    # Amount ("amount" is already canonical in the CiviCRM canonicaliser).
+    "amount": "total_amount",
+    # Payment classification (e.g. "Donation").
+    "type": "gift_type",
+    "payment_type": "gift_type",
+    # Fund designation feeds distinct_financial_types.
+    "fund": "financial_type",
+}
+BEACON = _Preset(
+    header_aliases=_BEACON_ALIASES,
+    type_column="gift_type",
+    mode="exclude",
+    missing_msg=(
+        "Beacon payment export is missing {missing}. Export the "
+        "'Payer', 'Payment date' and 'Amount' fields; got {got}."
+    ),
+    warn_msg=(
+        "Beacon payment export has no Type column, so "
+        "exclude_payment_types={types!r} could not be applied. "
+        "Add the 'Type' field to the export."
+    ),
+)
 # Entry-type matching key: strip everything but letters and digits so
 # "Pledge Payment" and "PledgePayment" collapse to one value.
 

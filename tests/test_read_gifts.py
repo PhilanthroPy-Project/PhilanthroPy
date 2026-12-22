@@ -16,6 +16,7 @@ import pytest
 
 from philanthropy.ingest import (
     GIFT_SOURCES,
+    beacon_payments_to_features,
     blackbaud_crm_revenue_to_features,
     bloomerang_transactions_to_features,
     civicrm_contributions_to_features,
@@ -27,6 +28,7 @@ from philanthropy.ingest import (
     nonprofit_cloud_gifts_to_features,
     npsp_opportunities_to_features,
     raisers_edge_gifts_to_features,
+    read_beacon_payments,
     read_blackbaud_crm_revenue,
     read_bloomerang_transactions,
     read_civicrm_contributions,
@@ -63,7 +65,31 @@ def test_civicrm_path_matches_direct_call(tmp_path):
     direct = civicrm_contributions_to_features(read_civicrm_contributions(path))
     pd.testing.assert_frame_equal(via_registry, direct)
 
+def test_beacon_path_matches_direct_call(tmp_path):
+    path = _write_csv(
+        tmp_path,
+        "Payer,Payment date,Amount,Type",
+        "88,2025-01-10,100.00,Donation",
+        "88,2025-02-10,50.00,Membership",
+    )
+    via_registry = read_gifts(path, source="beacon")
+    direct = beacon_payments_to_features(read_beacon_payments(path))
+    pd.testing.assert_frame_equal(via_registry, direct)
 
+
+def test_beacon_kwarg_reaches_the_underlying_aggregator():
+    rows = [
+        {"Payer": "88", "Payment date": "2025-01-10",
+         "Amount": "100.00", "Type": "Donation"},
+        {"Payer": "88", "Payment date": "2025-02-10",
+         "Amount": "50.00", "Type": "Membership"},
+    ]
+    default = read_gifts(rows, source="beacon")
+    assert float(default.loc["88", "total_gift_amount"]) == 100.0 + 50.0
+    filtered = read_gifts(
+        rows, source="beacon", exclude_payment_types=("Membership",)
+    )
+    assert float(filtered.loc["88", "total_gift_amount"]) == 100.0
 def test_raisers_edge_path_matches_direct_call(tmp_path):
     path = _write_csv(
         tmp_path,
@@ -169,6 +195,7 @@ def test_unknown_source_raises_a_clear_error():
 
 def test_gift_sources_lists_every_preset():
     assert set(GIFT_SOURCES) == {
+        "beacon",
         "civicrm",
         "raisers_edge",
         "npsp",

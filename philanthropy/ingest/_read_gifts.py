@@ -4,7 +4,6 @@ philanthropy.ingest._read_gifts
 One call over the CiviCRM, Raiser's Edge, Blackbaud CRM, NPSP, Nonprofit
 Cloud, Bloomerang, DonorPerfect, Little Green Light, Ellucian CRM
 Advance, Neon CRM and Givebutter gift bridges.
-Advance, Neon CRM and Virtuous gift bridges.
 
 Each bridge module pairs its own ``read_<source>_...`` loader with a
 ``<source>_..._to_features`` aggregator, because each CRM's export needs its
@@ -24,7 +23,11 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Tuple, Union
 
 import pandas as pd
-
+from ._beacon import (
+    _beacon_received_rows,
+    beacon_payments_to_features,
+    read_beacon_payments,
+)
 from ._blackbaud_crm import (
     _blackbaud_crm_received_rows,
     blackbaud_crm_revenue_to_features,
@@ -82,6 +85,7 @@ __all__ = ["GIFT_SOURCES", "read_gifts", "read_gift_rows"]
 
 #: Valid ``source`` names for :func:`read_gifts` and :func:`read_gift_rows`.
 GIFT_SOURCES: Tuple[str, ...] = (
+    "beacon",
     "civicrm",
     "raisers_edge",
     "npsp",
@@ -98,6 +102,7 @@ GIFT_SOURCES: Tuple[str, ...] = (
 
 # (reader, aggregator) pair per source.
 _REGISTRY: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Callable[..., pd.DataFrame]]]" = {
+    "beacon": (read_beacon_payments, beacon_payments_to_features),
     "civicrm": (read_civicrm_contributions, civicrm_contributions_to_features),
     "raisers_edge": (read_raisers_edge_gifts, raisers_edge_gifts_to_features),
     "npsp": (read_npsp_opportunities, npsp_opportunities_to_features),
@@ -195,6 +200,7 @@ def read_gifts(
 # aggregator applies before handing its rows to the CiviCRM aggregator.
 # CiviCRM's own filter is the status filter applied in read_gift_rows.
 _ROW_FILTERS: "dict[str, tuple[Callable[[Union[str, Path]], pd.DataFrame], Optional[Callable[..., pd.DataFrame]]]]" = {
+    "beacon": (read_beacon_payments, _beacon_received_rows),
     "civicrm": (read_civicrm_contributions, None),
     "raisers_edge": (read_raisers_edge_gifts, _raisers_edge_received_rows),
     "npsp": (read_npsp_opportunities, _npsp_received_rows),

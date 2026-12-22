@@ -1,4 +1,4 @@
-# Contributors
+﻿# Contributors
 
 Everyone who has landed a change in PhilanthroPy, in order of first
 contribution. Code, docs, tests, and review all count.
@@ -126,6 +126,11 @@ contribution. Code, docs, tests, and review all count.
   `philanthropy.inspection.compare_to_training`, a column-by-column drift
   report of new data against the training data
   ([#387](https://github.com/PhilanthroPy-Project/PhilanthroPy/pull/387)).
+
+- [@XristosPapadopoulos](https://github.com/XristosPapadopoulos): added the
+  Beacon CRM payment-export ingest preset (`beacon_payments_to_features`,
+  `read_beacon_payments`, and `source="beacon"` in `read_gifts` /
+  `read_gift_rows`).
 
 ## Getting listed
 

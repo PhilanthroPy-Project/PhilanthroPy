@@ -1,4 +1,4 @@
-"""
+﻿"""
 Tests for the ``dayfirst`` option on the gift readers and the CLI.
 """
 
@@ -73,6 +73,7 @@ def test_every_source_accepts_dayfirst(source):
         "neon": {"Account ID": "1", "Donation Date": "03/01/2025", "Donation Amount": "5", "Donation Type": "Donation"},
         "virtuous": {"contactId": "1", "giftDate": "03/01/2025", "amount": "5", "giftType": "Cash"},
         "givebutter": {"Contact ID": "1", "Transaction Date (UTC)": "03/01/2025", "Amount": "5", "Status Friendly": "succeeded"},
+            "beacon": {"Payer": "1", "Payment date": "03/01/2025", "Amount": "5", "Type": "Donation"},
     }[source]
     feats = read_gifts([header], source=source, dayfirst=True)
     assert feats.iloc[0]["first_gift_date"] == pd.Timestamp("2025-01-03")

@@ -127,6 +127,11 @@ contribution. Code, docs, tests, and review all count.
   report of new data against the training data
   ([#387](https://github.com/PhilanthroPy-Project/PhilanthroPy/pull/387)).
 
+- [@XristosPapadopoulos](https://github.com/XristosPapadopoulos): added the
+  Beacon CRM payment-export ingest preset (`beacon_payments_to_features`,
+  `read_beacon_payments`, and `source="beacon"` in `read_gifts` /
+  `read_gift_rows`).
+
 ## Getting listed
 
 Add yourself here in the same pull request as your change: one line, your name

@@ -91,6 +91,11 @@ column set, with an optional minimum number of giving years.
 """
 
 from ._activities import activities_to_features
+from ._beacon import (
+    DEFAULT_EXCLUDED_BEACON_PAYMENT_TYPES,
+    beacon_payments_to_features,
+    read_beacon_payments,
+)
 from ._blackbaud_crm import (
     DEFAULT_INCLUDED_REVENUE_TYPES,
     blackbaud_crm_revenue_to_features,
@@ -162,6 +167,7 @@ from ._snapshots import build_snapshots
 
 __all__ = [
     "DEFAULT_EXCLUDED_ADVANCE_TRANSACTION_TYPES",
+    "DEFAULT_EXCLUDED_BEACON_PAYMENT_TYPES",
     "DEFAULT_EXCLUDED_ENTRY_TYPES",
     "DEFAULT_EXCLUDED_GIFT_TYPES",
     "DEFAULT_EXCLUDED_LGL_GIFT_TYPES",
@@ -174,6 +180,7 @@ __all__ = [
     "DEFAULT_INCLUDED_STAGES",
     "GIFT_SOURCES",
     "activities_to_features",
+    "beacon_payments_to_features",
     "blackbaud_crm_revenue_to_features",
     "bloomerang_transactions_to_features",
     "build_leadership_snapshots",
@@ -190,6 +197,7 @@ __all__ = [
     "nonprofit_cloud_gifts_to_features",
     "npsp_opportunities_to_features",
     "raisers_edge_gifts_to_features",
+    "read_beacon_payments",
     "read_blackbaud_crm_revenue",
     "read_bloomerang_transactions",
     "read_civicrm_contributions",

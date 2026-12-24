@@ -1,4 +1,4 @@
-﻿# Contributors
+# Contributors
 
 Everyone who has landed a change in PhilanthroPy, in order of first
 contribution. Code, docs, tests, and review all count.

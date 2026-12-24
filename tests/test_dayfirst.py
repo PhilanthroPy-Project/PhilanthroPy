@@ -1,4 +1,4 @@
-﻿"""
+"""
 Tests for the ``dayfirst`` option on the gift readers and the CLI.
 """
 
